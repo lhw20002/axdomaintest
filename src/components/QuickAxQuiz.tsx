@@ -178,13 +178,14 @@ function wrapCanvasText(
   maxWidth: number,
   lineHeight: number
 ) {
+  const words = text.split(' ')
   let line = ''
   let currY = y
-  for (const ch of text) {
-    const testLine = line + ch
+  for (const word of words) {
+    const testLine = line ? `${line} ${word}` : word
     if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
       ctx.fillText(line, x, currY)
-      line = ch
+      line = word
       currY += lineHeight
     } else {
       line = testLine

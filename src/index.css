@@ -20,6 +20,17 @@
   html {
     font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     scroll-behavior: smooth;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  h1, h2, h3, button {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  h1, h2 {
+    text-wrap: balance;
   }
 }
 
