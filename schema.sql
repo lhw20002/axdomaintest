@@ -34,11 +34,16 @@ CREATE INDEX IF NOT EXISTS idx_assessments_verdict ON assessments(verdict);
 CREATE INDEX IF NOT EXISTS idx_assessments_industry ON assessments(industry);
 CREATE INDEX IF NOT EXISTS idx_assessments_created ON assessments(created_at);
 
--- 우리 회사 AX 가능성 진단기 익명 집계 (회사명/개인정보 미수집)
+-- AX 가능성 진단기 익명 집계 & 마스킹 랭킹 (원본 회사명 미저장 원칙)
 CREATE TABLE IF NOT EXISTS quick_quiz_runs (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   company_size TEXT NOT NULL DEFAULT 'under_100', -- under_10 | under_100 | under_300 | 500_to_1000 | over_1000
+  tier TEXT NOT NULL DEFAULT 'mid',               -- sme | mid | enterprise
+  company_hash TEXT,                              -- 동일 기업 합산용 단방향 해시
+  masked_name TEXT,                               -- 익명 마스킹명 (예: **전자, **제약)
+  industry TEXT DEFAULT '기타 비IT 중견·중소',
+  region TEXT DEFAULT '전국',
   archetype_id TEXT NOT NULL,                     -- STONE_AGE | TALK_ONLY_ZERO_HIRE | SILO_TEAM_LEAD | SOLO_SHADOW_AI | ALMOST_READY | AX_READY
   score INTEGER NOT NULL,
   grade TEXT NOT NULL,
@@ -47,3 +52,5 @@ CREATE TABLE IF NOT EXISTS quick_quiz_runs (
 
 CREATE INDEX IF NOT EXISTS idx_quiz_archetype ON quick_quiz_runs(archetype_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_size ON quick_quiz_runs(company_size);
+CREATE INDEX IF NOT EXISTS idx_quiz_tier ON quick_quiz_runs(tier);
+CREATE INDEX IF NOT EXISTS idx_quiz_hash ON quick_quiz_runs(company_hash);

@@ -5,6 +5,7 @@ import {
   Flame,
   Layers,
   ShieldCheck,
+  Trophy,
 } from 'lucide-react'
 import { AssessmentInput, EvaluationResult, IndustryType, PilotTracking, PortfolioItem } from './types'
 import { DEFAULT_INPUT, SCENARIO_PRESETS } from './data/presets'
@@ -17,18 +18,20 @@ import {
   savePortfolio,
 } from './lib/storage'
 import { QuickAxQuiz } from './components/QuickAxQuiz'
+import { RankingBoard } from './components/RankingBoard'
 import { DiagnosisWizard } from './components/DiagnosisWizard'
 import { ResultView } from './components/ResultView'
 import { PortfolioBoard } from './components/PortfolioBoard'
 import { PmoOpsDashboard } from './components/PmoOpsDashboard'
 
-type MainTab = 'quick' | 'diagnose' | 'portfolio' | 'ops'
+type MainTab = 'quick' | 'ranking' | 'diagnose' | 'portfolio' | 'ops'
 
 export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('quick')
   const [input, setInput] = useState<AssessmentInput>(DEFAULT_INPUT)
   const [currentResult, setCurrentResult] = useState<EvaluationResult | null>(null)
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>(() => loadPortfolio())
+  const [highlightCompanyHash, setHighlightCompanyHash] = useState<string | null>(null)
 
   useEffect(() => {
     savePortfolio(portfolio)
@@ -40,8 +43,14 @@ export function App() {
   }
 
   const handleQuickQuizComplete = (quizResult: QuickQuizResult) => {
+    setHighlightCompanyHash(quizResult.companyHash)
     recordQuickQuizTelemetry({
       companySize: quizResult.companySize.id,
+      tier: quizResult.tier,
+      companyHash: quizResult.companyHash,
+      maskedName: quizResult.maskedCompanyName,
+      industry: quizResult.company?.industry ?? '기타 비IT 중견·중소',
+      region: quizResult.company?.location ?? '전국',
       archetypeId: quizResult.archetype.id,
       score: quizResult.score,
       grade: quizResult.grade,
@@ -58,6 +67,12 @@ export function App() {
     }
     setCurrentResult(null)
     setMainTab('diagnose')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleGoRanking = (companyHash?: string | null) => {
+    if (companyHash) setHighlightCompanyHash(companyHash)
+    setMainTab('ranking')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -137,13 +152,13 @@ export function App() {
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-base font-black tracking-tight text-slate-900">AX Gate</span>
+                <span className="text-base font-black tracking-tight text-slate-900">AX 가능성 진단기</span>
                 <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-extrabold text-orange-700">
-                  AX 가능성 진단기
+                  AX Gate
                 </span>
               </div>
               <p className="hidden text-[11px] text-slate-500 md:block">
-                우리 회사 AX 가능성 진단 · ROI 품의서 · 과제 포트폴리오 OS
+                중소·중견·대기업 맞춤 AX 진단 · 익명 랭킹 · ROI 품의서
               </p>
             </div>
           </button>
@@ -159,7 +174,19 @@ export function App() {
               }`}
             >
               <Flame className={`h-3.5 w-3.5 ${mainTab === 'quick' ? 'text-orange-400' : ''}`} />
-              AX 가능성 진단
+              AX 진단
+            </button>
+            <button
+              type="button"
+              onClick={() => setMainTab('ranking')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                mainTab === 'ranking'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Trophy className={`h-3.5 w-3.5 ${mainTab === 'ranking' ? 'text-orange-500' : ''}`} />
+              AX 랭킹
             </button>
             <button
               type="button"
@@ -214,7 +241,7 @@ export function App() {
                 Step 2 · 실무 과제 정밀 ROI · 품의서 엔진
               </div>
               <h1 className="mt-2.5 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-                우리 팀 업무 1개, <span className="text-orange-600">'할 과제'와 '거절할 과제'</span>를 숫자로 가릅니다.
+                실무 과제 1개, <span className="text-orange-600">'할 과제'와 '거절할 과제'</span>를 숫자로 가릅니다.
               </h1>
               <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
                 사람 검수(HITL)·교육비까지 차감한 진짜 ROI, 기존 도구로 충분한 <b>NON-AI 반려 판정</b>, 2주 파일럿 중단(Kill) 기준, 경영진 1장 품의서를 즉시 생성합니다.
@@ -230,6 +257,17 @@ export function App() {
           <QuickAxQuiz
             onComplete={handleQuickQuizComplete}
             onGoDeepRoi={handleJumpToDeepRoi}
+            onGoRanking={handleGoRanking}
+          />
+        )}
+
+        {mainTab === 'ranking' && (
+          <RankingBoard
+            highlightCompanyHash={highlightCompanyHash}
+            onStartDiagnosis={() => {
+              setMainTab('quick')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
           />
         )}
 
@@ -270,10 +308,10 @@ export function App() {
       <footer className="no-print mt-12 border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            <b className="text-slate-800">AX Gate</b> · Built by <b>이현우 (AX PMO)</b> — 공공조달 진단 5일→5시간 전환 · GS인증 1등급 총괄
+            <b className="text-slate-800">AX 가능성 진단기 (AX Gate)</b> · Built by <b>이현우 (AX PMO)</b> — 공공조달 진단 5일→5시간 전환 · GS인증 1등급 총괄
           </div>
           <div>
-            회사명·개인정보 미수집 원칙 · 2026년 검증 공개 사례 기반 · 본 진단은 의사결정 보조용입니다.
+            실명 미공개(마스킹 집계) 원칙 · 2026년 검증 공개 사례 기반 · 본 진단은 의사결정 보조용입니다.
           </div>
         </div>
       </footer>

@@ -6,6 +6,7 @@ import {
   VerdictCode,
 } from '../types'
 import { SCENARIO_PRESETS } from '../data/presets'
+import { CompanyTierId, QuickArchetypeId, RankingEntry } from '../data/quickQuiz'
 import { evaluateAssessment } from '../engine/evaluator'
 
 const PORTFOLIO_KEY = 'ax_gate_portfolio_v1'
@@ -16,11 +17,26 @@ const LOCAL_QUIZ_KEY = 'ax_gate_local_quiz_v1'
 interface LocalQuizEvent {
   id: string
   companySize: string
-  archetypeId: string
+  tier: CompanyTierId
+  companyHash?: string | null
+  maskedName?: string | null
+  industry?: string
+  region?: string
+  archetypeId: QuickArchetypeId
   score: number
-  grade: string
+  grade: 'S' | 'A' | 'B' | 'C' | 'D' | 'F'
   createdAt: string
 }
+
+const PREVIEW_SAMPLE_RANKINGS: RankingEntry[] = [
+  { companyHash: 'sample_1', maskedName: '**전자', tier: 'enterprise', industry: '제조·생산', region: '경기 수원시', avgScore: 86, grade: 'S', topArchetypeId: 'AX_READY', participants: 1, isSample: true },
+  { companyHash: 'sample_2', maskedName: '**칼텍스', tier: 'enterprise', industry: '공공·에너지·건설', region: '서울 강남구', avgScore: 83, grade: 'A', topArchetypeId: 'AX_READY', participants: 1, isSample: true },
+  { companyHash: 'sample_3', maskedName: '**제약', tier: 'enterprise', industry: '제약·바이오·헬스케어', region: '서울 강남구', avgScore: 74, grade: 'A', topArchetypeId: 'ALMOST_READY', participants: 1, isSample: true },
+  { companyHash: 'sample_4', maskedName: '**바이오', tier: 'mid', industry: '제약·바이오·헬스케어', region: '경기 성남시', avgScore: 71, grade: 'B', topArchetypeId: 'ALMOST_READY', participants: 1, isSample: true },
+  { companyHash: 'sample_5', maskedName: '**식품', tier: 'mid', industry: '유통·커머스·식품', region: '서울 성북구', avgScore: 54, grade: 'C', topArchetypeId: 'SILO_TEAM_LEAD', participants: 1, isSample: true },
+  { companyHash: 'sample_6', maskedName: '**랩스', tier: 'sme', industry: 'IT·서비스·컨설팅', region: '서울 강남구', avgScore: 81, grade: 'A', topArchetypeId: 'ALMOST_READY', participants: 1, isSample: true },
+  { companyHash: 'sample_7', maskedName: '**스포츠', tier: 'sme', industry: '유통·커머스·식품', region: '경기 김포시', avgScore: 62, grade: 'B', topArchetypeId: 'SOLO_SHADOW_AI', participants: 1, isSample: true },
+]
 
 interface LocalTelemetryEvent {
   id: string
@@ -218,9 +234,14 @@ export async function submitUserFeedback(payload: {
 
 export async function recordQuickQuizTelemetry(payload: {
   companySize: string
-  archetypeId: string
+  tier: CompanyTierId
+  companyHash?: string | null
+  maskedName?: string | null
+  industry?: string
+  region?: string
+  archetypeId: QuickArchetypeId
   score: number
-  grade: string
+  grade: 'S' | 'A' | 'B' | 'C' | 'D' | 'F'
   source: string
 }): Promise<void> {
   const id = `qz_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`
@@ -230,6 +251,11 @@ export async function recordQuickQuizTelemetry(payload: {
     list.unshift({
       id,
       companySize: payload.companySize,
+      tier: payload.tier,
+      companyHash: payload.companyHash ?? null,
+      maskedName: payload.maskedName ?? null,
+      industry: payload.industry ?? '기타 비IT 중견·중소',
+      region: payload.region ?? '전국',
       archetypeId: payload.archetypeId,
       score: payload.score,
       grade: payload.grade,
@@ -249,6 +275,94 @@ export async function recordQuickQuizTelemetry(payload: {
   } catch {
     // local fallback
   }
+}
+
+export async function fetchRankings(): Promise<{
+  mode: 'live' | 'local'
+  hasRealEntries: boolean
+  entries: RankingEntry[]
+}> {
+  // 1) Cloudflare D1 실서버 랭킹 시도
+  try {
+    const res = await fetch('/api/rankings')
+    if (res.ok) {
+      const data = (await res.json()) as { mode?: 'live'; entries?: RankingEntry[] }
+      if (Array.isArray(data.entries)) {
+        if (data.entries.length > 0) {
+          return { mode: 'live', hasRealEntries: true, entries: data.entries }
+        }
+        return { mode: 'live', hasRealEntries: false, entries: PREVIEW_SAMPLE_RANKINGS }
+      }
+    }
+  } catch {
+    // fallback to local session
+  }
+
+  // 2) 로컬 세션에서 실측된 마스킹 기업 집계
+  let quizzes: LocalQuizEvent[] = []
+  try {
+    quizzes = JSON.parse(localStorage.getItem(LOCAL_QUIZ_KEY) || '[]')
+  } catch {
+    quizzes = []
+  }
+
+  const grouped = new Map<
+    string,
+    {
+      maskedName: string
+      tier: CompanyTierId
+      industry: string
+      region: string
+      totalScore: number
+      count: number
+      latestArch: QuickArchetypeId
+    }
+  >()
+
+  for (const q of quizzes) {
+    if (!q.companyHash || !q.maskedName) continue
+    const prev = grouped.get(q.companyHash)
+    if (prev) {
+      prev.totalScore += q.score
+      prev.count += 1
+    } else {
+      grouped.set(q.companyHash, {
+        maskedName: q.maskedName,
+        tier: q.tier ?? 'mid',
+        industry: q.industry ?? '기타 비IT 중견·중소',
+        region: q.region ?? '전국',
+        totalScore: q.score,
+        count: 1,
+        latestArch: q.archetypeId,
+      })
+    }
+  }
+
+  const toGrade = (s: number): RankingEntry['grade'] =>
+    s >= 85 ? 'S' : s >= 72 ? 'A' : s >= 58 ? 'B' : s >= 42 ? 'C' : s >= 28 ? 'D' : 'F'
+
+  const realEntries: RankingEntry[] = Array.from(grouped.entries())
+    .map(([companyHash, g]) => {
+      const avgScore = Math.round(g.totalScore / g.count)
+      return {
+        companyHash,
+        maskedName: g.maskedName,
+        tier: g.tier,
+        industry: g.industry,
+        region: g.region,
+        avgScore,
+        grade: toGrade(avgScore),
+        topArchetypeId: g.latestArch,
+        participants: g.count,
+        isSample: false,
+      }
+    })
+    .sort((a, b) => b.avgScore - a.avgScore || b.participants - a.participants)
+
+  if (realEntries.length > 0) {
+    return { mode: 'local', hasRealEntries: true, entries: realEntries }
+  }
+  return { mode: 'local', hasRealEntries: false, entries: PREVIEW_SAMPLE_RANKINGS }
 }
 
 export async function fetchTelemetryStats(): Promise<TelemetryStats> {

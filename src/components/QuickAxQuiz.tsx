@@ -16,15 +16,18 @@ import {
   Sparkles,
   Stethoscope,
   Tag,
+  Trophy,
   X,
 } from 'lucide-react'
 import {
   buildQuizShareText,
   COMPANY_SIZE_OPTIONS,
+  COMPANY_TIER_META,
   CompanySizeId,
   evaluateQuickQuiz,
-  QUICK_QUIZ_QUESTIONS,
+  getTierForSize,
   QuickQuizResult,
+  TIER_QUESTIONS,
 } from '../data/quickQuiz'
 import {
   CompanyEntry,
@@ -37,6 +40,7 @@ import { IndustryType } from '../types'
 interface Props {
   onComplete: (result: QuickQuizResult) => void
   onGoDeepRoi: (recommendedPresetId: string, industry?: IndustryType) => void
+  onGoRanking: (companyHash?: string | null) => void
 }
 
 const INDUSTRY_CHOICES: IndustryType[] = [
@@ -75,7 +79,7 @@ function downloadShareCardPng(res: QuickQuizResult, hideCompanyName: boolean) {
   ctx.fillStyle = archetype.theme.cardHexAccent
   ctx.font = '800 26px Pretendard, "Malgun Gothic", sans-serif'
   ctx.fillText(
-    showName ? `🩺 ${company!.name} AX 가능성 진단서 · AX Gate` : '🩺 우리 회사 AX 가능성 진단서 · AX Gate',
+    showName ? `🩺 ${company!.name} AX 가능성 진단서 · AX Gate` : '🩺 AX 가능성 진단서 · AX Gate',
     92,
     114
   )
@@ -185,7 +189,7 @@ function wrapCanvasText(
   if (line) ctx.fillText(line, x, currY)
 }
 
-export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
+export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRanking }) => {
   const [phase, setPhase] = useState<'intro' | 'quiz' | 'result'>('intro')
   const [stepIndex, setStepIndex] = useState(0)
   const [companySize, setCompanySize] = useState<CompanySizeId | null>(null)
@@ -204,7 +208,9 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
   const [customSize, setCustomSize] = useState<CompanySizeId>('under_100')
 
   const matches = useMemo(() => searchCompanies(query), [query])
-  const totalSteps = 1 + QUICK_QUIZ_QUESTIONS.length // 총 8단계
+  const activeTier = getTierForSize(companySize ?? 'under_100')
+  const tierQuestions = TIER_QUESTIONS[activeTier]
+  const totalSteps = 1 + tierQuestions.length // 총 8단계
 
   const startWithCompanyEntry = (entry: CompanyEntry) => {
     const info: SelectedCompanyInfo = {
@@ -249,7 +255,12 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
   }
 
   const handleSelectSizeInQuiz = (sizeId: CompanySizeId) => {
+    const prevTier = getTierForSize(companySize ?? 'under_100')
+    const nextTier = getTierForSize(sizeId)
     setCompanySize(sizeId)
+    if (prevTier !== nextTier) {
+      setAnswers({}) // 티어 변경 시 해당 티어 문항으로 초기화
+    }
     if (selectedCompany) {
       setSelectedCompany({ ...selectedCompany, sizeId })
     }
@@ -297,17 +308,16 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
         <section className="relative rounded-3xl border border-slate-900 bg-slate-900 p-7 text-white shadow-lg sm:p-10">
           <div className="inline-flex items-center gap-2 rounded-full bg-orange-500/20 px-3.5 py-1 text-xs font-extrabold text-orange-300 ring-1 ring-orange-400/30">
             <Flame className="h-3.5 w-3.5" />
-            1분 팩트폭격 · 우리 회사 AX 가능성 진단기
+            1분 팩트폭격 · 중소 · 중견 · 대기업 규모별 맞춤 진단
           </div>
 
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl sm:leading-[1.15]">
-            우리 회사,
-            <br />
-            지금 <span className="text-orange-400">AX 가능할까?</span>
+            <span className="text-orange-400">AX 가능성 진단기</span>
           </h1>
 
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            단순 AI 도구 유무가 아닙니다. <b>원본 데이터 수집 · 부서별 데이터 협조 · 담당자 AI 활용 · 전사 의지 · 팀장급 관심도 · 최근 6개월 AX 채용 실적</b>까지 8개 질문으로 우리 회사의 진짜 AX 가능성을 진단합니다.
+            중소·중견·대기업은 AX의 범위와 병목이 완전히 다릅니다. 규모에 따라 달라지는 <b>맞춤 8문항</b>으로
+            원본 데이터·부서 협조·팀장급 태도·최근 6개월 채용 실적을 진단하고, <b>익명 마스킹 랭킹(**전자·**제약)</b>과 PMO 처방전까지 확인하세요.
           </p>
 
           {/* A. 회사명 검색 (선택 입력 · 유사 회사명 위치/업종 구분) */}
@@ -318,7 +328,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
                 회사명으로 시작하기 (선택 입력 · 유사 회사명은 위치·업종으로 구분)
               </label>
               <span className="text-[11px] text-slate-300">
-                입력한 회사명은 공개 통계에 노출되지 않습니다
+                랭킹에는 **전자 · **제약 형태로 자동 마스킹 집계됩니다
               </span>
             </div>
 
@@ -497,9 +507,14 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
                   onClick={() => startAnonymousWithSize(opt.id)}
                   className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-white/5 p-3.5 text-left transition hover:border-orange-400 hover:bg-orange-500 hover:text-white active:scale-[0.98]"
                 >
-                  <div className="text-sm font-black text-white">{opt.label}</div>
+                  <div>
+                    <span className="inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-300 group-hover:bg-white/20 group-hover:text-white">
+                      {opt.tierLabel} 트랙
+                    </span>
+                    <div className="mt-1.5 text-sm font-black text-white">{opt.label}</div>
+                  </div>
                   <div className="mt-1.5 text-[11px] leading-snug text-slate-300 group-hover:text-orange-50">
-                    {opt.tagline.slice(0, 26)}…
+                    {opt.tagline.slice(0, 24)}…
                   </div>
                 </button>
               ))}
@@ -524,13 +539,23 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => onGoDeepRoi('coa-review')}
-                className="text-xs font-bold text-slate-300 underline decoration-slate-500 underline-offset-4 hover:text-white"
-              >
-                이미 도입할 업무가 있다면? 3분 정밀 ROI·품의서 바로가기 →
-              </button>
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => onGoRanking(null)}
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-orange-300 hover:text-orange-200"
+                >
+                  <Trophy className="h-3.5 w-3.5" />
+                  AX 가능성 기업 TOP 랭킹 보기 →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onGoDeepRoi('coa-review')}
+                  className="text-xs font-bold text-slate-300 underline decoration-slate-500 underline-offset-4 hover:text-white"
+                >
+                  3분 정밀 ROI·품의서 바로가기 →
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -560,19 +585,20 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
     )
   }
 
-  // 2) 스냅형 퀴즈 진행 화면
+  // 2) 스냅형 퀴즈 진행 화면 (규모 티어별 세부 분기 문항)
   if (phase === 'quiz') {
     const progressPct = Math.round(((stepIndex + 1) / totalSteps) * 100)
     const isSizeStep = stepIndex === 0
-    const currentQ = !isSizeStep ? QUICK_QUIZ_QUESTIONS[stepIndex - 1] : null
+    const currentQ = !isSizeStep ? tierQuestions[stepIndex - 1] : null
     const pickedSize = COMPANY_SIZE_OPTIONS.find((c) => c.id === companySize)
+    const tierMeta = COMPANY_TIER_META[activeTier]
 
     return (
       <div className="mx-auto max-w-2xl">
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
             <span className="inline-flex items-center gap-1.5 text-orange-600">
-              Q{stepIndex + 1} / {totalSteps} · {isSizeStep ? '회사 규모' : currentQ?.stepLabel}
+              Q{stepIndex + 1} / {totalSteps} · {isSizeStep ? '기업 규모' : currentQ?.stepLabel}
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               {selectedCompany && (
@@ -587,12 +613,17 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
                   title="규모 변경하기"
                   className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
                 >
-                  {pickedSize.label} ✎
+                  {pickedSize.tierLabel} · {pickedSize.label} ✎
                 </button>
               )}
               <span>{progressPct}%</span>
             </div>
           </div>
+          {!isSizeStep && (
+            <div className="mt-2 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
+              <b className="text-slate-900">{tierMeta.scopeTitle}:</b> {tierMeta.scopeDesc}
+            </div>
+          )}
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
             <div
               className="h-full rounded-full bg-slate-900 transition-all duration-300"
@@ -734,7 +765,9 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
               <span className="text-5xl sm:text-6xl">{archetype.emoji}</span>
               <div>
                 <div className="text-xs font-bold text-slate-500">
-                  {showCompanyName ? `${company!.name} AX 가능성 진단 유형` : '우리 회사 AX 가능성 진단 유형'}
+                  {showCompanyName
+                    ? `${company!.name} · ${sizeInfo.tierLabel} 트랙 진단 유형`
+                    : `${sizeInfo.tierLabel} 트랙 AX 가능성 진단 유형`}
                 </div>
                 <h2 className="text-2xl font-black tracking-tight text-slate-900 sm:text-4xl">
                   {archetype.title}
@@ -805,6 +838,17 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
 
           <button
             type="button"
+            onClick={() => onGoRanking(quizResult.companyHash)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-orange-600"
+          >
+            <Trophy className="h-4 w-4" />
+            {quizResult.maskedCompanyName
+              ? `익명 랭킹(${quizResult.maskedCompanyName})에서 순위 보기`
+              : '규모별 AX 가능성 TOP 랭킹 보기'}
+          </button>
+
+          <button
+            type="button"
             onClick={handleRestart}
             className="ml-auto inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-600 hover:bg-white/60 hover:text-slate-900"
           >
@@ -827,7 +871,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
       {/* 4축 진단 점수 바 + CCTV 현실 묘사 & 처방전 */}
       <div className="grid gap-6 md:grid-cols-12">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-5">
-          <h3 className="text-sm font-extrabold text-slate-900">우리 회사 AX 기초체력 4축 진단</h3>
+          <h3 className="text-sm font-extrabold text-slate-900">AX 기초체력 4축 진단 ({sizeInfo.tierLabel} 기준)</h3>
           <div className="mt-4 space-y-4">
             {[
               { label: '원본 데이터 보관 · 부서 협조', value: radar.dataAndCollab },
@@ -867,7 +911,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi }) => {
 
         <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-7">
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900">CCTV로 본 우리 회사 실제 풍경</h3>
+            <h3 className="text-sm font-extrabold text-slate-900">CCTV로 본 조직 실제 풍경</h3>
             <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-700">
               {archetype.companyScenes.map((scene, i) => (
                 <li key={i} className="flex items-start gap-2 rounded-xl bg-slate-50 p-3">
