@@ -110,7 +110,7 @@ function localHybridCompanySearchPlugin(dataGoKrKey: string): Plugin {
           try {
             const apiUrl =
               `https://apis.data.go.kr/1160100/service/GetCorpBasicInfoService_V2/getCorpOutline_V2` +
-              `?serviceKey=${encodeServiceKey(dataGoKrKey)}&pageNo=1&numOfRows=10&resultType=json&corpNm=${encodeURIComponent(rawQ)}`
+              `?serviceKey=${encodeServiceKey(dataGoKrKey)}&pageNo=1&numOfRows=30&resultType=json&corpNm=${encodeURIComponent(rawQ)}`
             const apiRes = await fetch(apiUrl)
             if (apiRes.ok) {
               const json = (await apiRes.json()) as {
@@ -120,23 +120,58 @@ function localHybridCompanySearchPlugin(dataGoKrKey: string): Plugin {
               const rawItems = Array.isArray(raw) ? raw : raw ? [raw] : []
               if (rawItems.length > 0) {
                 sources.push('data_go_kr')
+                const byCrno = new Map<string, Record<string, string>>()
+                for (const it of rawItems) {
+                  const key = it.crno || it.corpNm || ''
+                  const prev = byCrno.get(key)
+                  if (
+                    !prev ||
+                    String(it.lastOpegDt || '') > String(prev.lastOpegDt || '') ||
+                    Number(it.enpEmpeCnt || 0) > Number(prev.enpEmpeCnt || 0)
+                  ) {
+                    byCrno.set(key, it)
+                  }
+                }
                 const seen = new Set(items.map((it) => `${it.name.replace(/\s+/g, '')}|${it.location}`))
-                for (let i = 0; i < rawItems.length; i++) {
-                  const it = rawItems[i]
+                let i = 0
+                for (const it of byCrno.values()) {
+                  i++
                   const emp = Number(it.enpEmpeCnt || 0)
                   const name = it.corpNm || rawQ
                   const location = shortenAddr(it.enpBsadr || '')
                   const key = `${name.replace(/\s+/g, '')}|${location}`
                   if (seen.has(key)) continue
                   seen.add(key)
+                  const bizBase =
+                    it.enpMainBizNm ||
+                    it.sicNm ||
+                    (it.enpRprFnm ? `대표 ${it.enpRprFnm.split(',')[0].trim()}` : '법인사업자')
+                  const marketPrefix = it.corpRegMrktDcdNm ? `[${it.corpRegMrktDcdNm}] ` : ''
                   items.push({
                     id: `gov_${it.crno || i}`,
                     name,
                     location,
-                    mainBusiness: emp > 0 ? `${it.enpMainBizNm || '법인사업자'} · 약 ${emp.toLocaleString('ko-KR')}명` : it.enpMainBizNm || '법인사업자',
+                    mainBusiness:
+                      emp > 0
+                        ? `${marketPrefix}${bizBase} · 약 ${emp.toLocaleString('ko-KR')}명`
+                        : `${marketPrefix}${bizBase}`,
                     industry: '기타 비IT 중견·중소',
-                    sizeId: emp >= 1000 ? 'over_1000' : emp >= 300 ? '500_to_1000' : emp >= 100 ? 'under_300' : emp > 10 ? 'under_100' : 'under_10',
-                    tierOverride: emp >= 1000 ? 'enterprise' : emp >= 300 ? 'mid' : 'sme',
+                    sizeId:
+                      emp >= 1000
+                        ? 'over_1000'
+                        : emp >= 300
+                          ? '500_to_1000'
+                          : emp >= 100
+                            ? 'under_300'
+                            : emp > 10
+                              ? 'under_100'
+                              : 'under_10',
+                    tierOverride:
+                      emp >= 1000 || it.corpRegMrktDcd === 'P'
+                        ? 'enterprise'
+                        : emp >= 300
+                          ? 'mid'
+                          : 'sme',
                   })
                 }
               }

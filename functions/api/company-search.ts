@@ -135,7 +135,7 @@ export const onRequestGet = async (context: { request: Request; env: Env }) => {
       const serviceKey = encodeServiceKey(context.env.DATA_GO_KR_API_KEY)
       const apiUrl =
         `https://apis.data.go.kr/1160100/service/GetCorpBasicInfoService_V2/getCorpOutline_V2` +
-        `?serviceKey=${serviceKey}&pageNo=1&numOfRows=10&resultType=json&corpNm=${encodeURIComponent(q)}`
+        `?serviceKey=${serviceKey}&pageNo=1&numOfRows=30&resultType=json&corpNm=${encodeURIComponent(q)}`
 
       const res = await fetch(apiUrl)
       if (res.ok) {
@@ -146,8 +146,22 @@ export const onRequestGet = async (context: { request: Request; env: Env }) => {
         const rawItems = Array.isArray(raw) ? raw : raw ? [raw] : []
         if (rawItems.length > 0) {
           sources.push('data_go_kr')
-          for (let idx = 0; idx < rawItems.length; idx++) {
-            const it = rawItems[idx]
+          // 동일 crno(법인등록번호) 이력 중복 제거 (최신 lastOpegDt / 높은 직원 수 우선)
+          const byCrno = new Map<string, Record<string, string>>()
+          for (const it of rawItems) {
+            const key = it.crno || it.corpNm || ''
+            const prev = byCrno.get(key)
+            if (
+              !prev ||
+              String(it.lastOpegDt || '') > String(prev.lastOpegDt || '') ||
+              Number(it.enpEmpeCnt || 0) > Number(prev.enpEmpeCnt || 0)
+            ) {
+              byCrno.set(key, it)
+            }
+          }
+          let idx = 0
+          for (const it of byCrno.values()) {
+            idx++
             const emp = Number(it.enpEmpeCnt || 0)
             const sizeId =
               emp >= 1000
@@ -159,14 +173,28 @@ export const onRequestGet = async (context: { request: Request; env: Env }) => {
                     : emp > 10
                       ? 'under_100'
                       : 'under_10'
-            const tier = emp >= 1000 ? 'enterprise' : emp >= 300 ? 'mid' : 'sme'
-            const biz = it.enpMainBizNm || it.sicNm || '법인사업자'
+            const tier =
+              emp >= 1000 || it.corpRegMrktDcd === 'P'
+                ? 'enterprise'
+                : emp >= 300
+                  ? 'mid'
+                  : it.smenpYn === 'Y'
+                    ? 'sme'
+                    : 'mid'
+            const bizBase =
+              it.enpMainBizNm ||
+              it.sicNm ||
+              (it.enpRprFnm ? `대표 ${it.enpRprFnm.split(',')[0].trim()}` : '법인사업자')
+            const marketPrefix = it.corpRegMrktDcdNm ? `[${it.corpRegMrktDcdNm}] ` : ''
             pushUnique({
               id: `gov_${it.crno || idx}`,
               name: it.corpNm || q,
               location: shortenAddr(it.enpBsadr || ''),
-              mainBusiness: emp > 0 ? `${biz} · 약 ${emp.toLocaleString('ko-KR')}명` : biz,
-              industry: mapIndustry(biz),
+              mainBusiness:
+                emp > 0
+                  ? `${marketPrefix}${bizBase} · 약 ${emp.toLocaleString('ko-KR')}명`
+                  : `${marketPrefix}${bizBase}`,
+              industry: mapIndustry(`${it.enpMainBizNm || ''} ${it.sicNm || ''} ${it.corpNm || ''}`),
               sizeId,
               tierOverride: tier,
               employeeCount: emp,
