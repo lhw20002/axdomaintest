@@ -5,3 +5,4 @@ dist
 *.local
 *.tsbuildinfo
 scripts/out_nps_sql
+scripts/nps_local_index.json
