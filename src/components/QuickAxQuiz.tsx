@@ -339,9 +339,8 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             <span className="text-orange-400">AX 가능성 진단기</span>
           </h1>
 
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            중소·중견·대기업은 AX의 범위와 병목이 완전히 다릅니다. 규모에 따라 달라지는 <b>맞춤 8문항</b>으로
-            원본 데이터·부서 협조·팀장급 태도·최근 6개월 채용 실적을 진단하고, <b>익명 마스킹 랭킹(**전자·**제약)</b>과 PMO 처방전까지 확인하세요.
+          <p className="mt-3 max-w-xl text-sm text-slate-300">
+            중소·중견·대기업 규모별 <b>8개 초간단 질문</b>으로 AX 가능성과 익명 랭킹(**전자·**제약)을 1분 만에 확인하세요.
           </p>
 
           {/* A. 회사명 검색 (선택 입력 · 유사 회사명 위치/업종 구분) */}
@@ -578,15 +577,10 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                     onClick={() => startAnonymousWithSize(opt.id)}
                     className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-white/5 p-3.5 text-left transition hover:border-orange-400 hover:bg-orange-500 hover:text-white active:scale-[0.98]"
                   >
-                    <div>
-                      <span className="inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-300 group-hover:bg-white/20 group-hover:text-white">
-                        {COMPANY_TIER_META[effTier].label}
-                      </span>
-                      <div className="mt-1.5 text-sm font-black text-white">{opt.label}</div>
-                    </div>
-                    <div className="mt-1.5 text-[11px] leading-snug text-slate-300 group-hover:text-orange-50">
-                      {opt.tagline.slice(0, 24)}…
-                    </div>
+                    <span className="inline-block w-fit rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-300 group-hover:bg-white/20 group-hover:text-white">
+                      {COMPANY_TIER_META[effTier].label}
+                    </span>
+                    <div className="mt-2 text-sm font-black text-white">{opt.label}</div>
                   </button>
                 )
               })}
@@ -692,20 +686,18 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             </div>
           </div>
           {!isSizeStep && (
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
-              <span>
-                <b className="text-slate-900">{tierMeta.scopeTitle}:</b> {tierMeta.scopeDesc}
-              </span>
+            <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span className="font-bold text-slate-700">{tierMeta.label} 트랙</span>
               <div className="flex items-center gap-1">
                 {(['sme', 'mid', 'enterprise'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => handleSwitchTier(t)}
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition ${
                       activeTier === t
                         ? 'bg-slate-900 text-white'
-                        : 'bg-white text-slate-500 hover:text-slate-900'
+                        : 'bg-slate-100 text-slate-500 hover:text-slate-900'
                     }`}
                   >
                     {t === 'sme' ? '중소' : t === 'mid' ? '중견' : '대기업'}
@@ -767,7 +759,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                   {currentQ.question}
                 </h2>
 
-                <div className="mt-6 space-y-3">
+                <div className="mt-5 space-y-2.5">
                   {currentQ.options.map((opt) => {
                     const selected = answers[currentQ.id] === opt.id
                     return (
@@ -775,14 +767,14 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                         key={opt.id}
                         type="button"
                         onClick={() => handleSelectOption(currentQ.id, opt.id)}
-                        className={`group flex w-full items-start gap-3.5 rounded-2xl border-2 p-4 text-left transition ${
+                        className={`group flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-left transition ${
                           selected
                             ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
                             : 'border-slate-200 bg-slate-50/60 text-slate-900 hover:border-slate-900 hover:bg-white'
                         }`}
                       >
                         <span
-                          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black uppercase ${
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black uppercase ${
                             selected
                               ? 'bg-orange-500 text-white'
                               : 'bg-slate-200 text-slate-700 group-hover:bg-slate-900 group-hover:text-white'
@@ -790,16 +782,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                         >
                           {opt.id}
                         </span>
-                        <div>
-                          <div className="text-sm font-extrabold leading-snug sm:text-[15px]">{opt.label}</div>
-                          <div
-                            className={`mt-1 text-xs leading-relaxed ${
-                              selected ? 'text-slate-300' : 'text-slate-500'
-                            }`}
-                          >
-                            {opt.subtext}
-                          </div>
-                        </div>
+                        <span className="text-sm font-bold leading-snug sm:text-[15px]">{opt.label}</span>
                       </button>
                     )
                   })}
