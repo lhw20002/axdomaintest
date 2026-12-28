@@ -134,100 +134,119 @@ export function App() {
 
   const isCurrentSaved = currentResult ? portfolio.some((p) => p.id === currentResult.id) : false
 
+  const isQuizMode = mainTab === 'quick'
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* 상단 내비게이션 */}
-      <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <div className={`min-h-screen text-slate-900 ${isQuizMode ? 'quiz-bg' : 'bg-slate-50'}`}>
+      {/* 상단 내비게이션: 심리테스트 화면에서는 가볍고 깔끔하게, PMO 도구 화면에서는 전체 탭 노출 */}
+      <header
+        className={`no-print sticky top-0 z-30 ${
+          isQuizMode
+            ? 'bg-transparent py-3'
+            : 'border-b border-slate-200 bg-white/90 py-3 backdrop-blur-md'
+        }`}
+      >
+        <div
+          className={`mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 ${
+            isQuizMode ? 'max-w-[520px]' : 'max-w-6xl flex-wrap'
+          }`}
+        >
           <button
             type="button"
             onClick={() => {
               setMainTab('quick')
               setCurrentResult(null)
             }}
-            className="flex items-center gap-2.5 text-left"
+            className="flex items-center gap-2 text-left"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
-              <ShieldCheck className="h-5 w-5 text-orange-400" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-slate-900 bg-amber-300 text-slate-900">
+              <ShieldCheck className="h-4 w-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-base font-black tracking-tight text-slate-900">AX 가능성 진단기</span>
-                <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-extrabold text-orange-700">
-                  AX Gate
-                </span>
-              </div>
-              <p className="hidden text-[11px] text-slate-500 md:block">
-                중소·중견·대기업 맞춤 AX 진단 · 익명 랭킹 · ROI 품의서
-              </p>
-            </div>
+            <span className="text-sm font-black tracking-tight text-slate-900">AX 가능성 진단기</span>
           </button>
 
-          <nav className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => setMainTab('quick')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                mainTab === 'quick'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Flame className={`h-3.5 w-3.5 ${mainTab === 'quick' ? 'text-orange-400' : ''}`} />
-              AX 진단
-            </button>
-            <button
-              type="button"
-              onClick={() => setMainTab('ranking')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                mainTab === 'ranking'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Trophy className={`h-3.5 w-3.5 ${mainTab === 'ranking' ? 'text-orange-500' : ''}`} />
-              AX 랭킹
-            </button>
-            <button
-              type="button"
-              onClick={() => setMainTab('diagnose')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                mainTab === 'diagnose'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Compass className="h-3.5 w-3.5" />
-              3분 ROI·품의서
-            </button>
-            <button
-              type="button"
-              onClick={() => setMainTab('portfolio')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                mainTab === 'portfolio'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              포트폴리오
-              <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-700">
-                {portfolio.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMainTab('ops')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                mainTab === 'ops'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Activity className="h-3.5 w-3.5" />
-              운영 관제판
-            </button>
-          </nav>
+          {isQuizMode ? (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setMainTab('ranking')}
+                className="inline-flex items-center gap-1 rounded-full border-2 border-slate-900 bg-white px-3 py-1 text-xs font-black text-slate-900 shadow-[0_2px_0_0_#0f172a] hover:bg-amber-50"
+              >
+                <Trophy className="h-3 w-3 text-orange-500" />
+                랭킹
+              </button>
+              <button
+                type="button"
+                onClick={() => setMainTab('diagnose')}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white/80 px-3 py-1 text-xs font-bold text-slate-600 hover:border-slate-900 hover:text-slate-900"
+              >
+                <Compass className="h-3 w-3" />
+                PMO 도구
+              </button>
+            </div>
+          ) : (
+            <nav className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setMainTab('quick')}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:text-slate-900"
+              >
+                <Flame className="h-3.5 w-3.5 text-orange-500" />
+                AX 테스트
+              </button>
+              <button
+                type="button"
+                onClick={() => setMainTab('ranking')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  mainTab === 'ranking'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Trophy className={`h-3.5 w-3.5 ${mainTab === 'ranking' ? 'text-orange-500' : ''}`} />
+                AX 랭킹
+              </button>
+              <button
+                type="button"
+                onClick={() => setMainTab('diagnose')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  mainTab === 'diagnose'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Compass className="h-3.5 w-3.5" />
+                3분 ROI·품의서
+              </button>
+              <button
+                type="button"
+                onClick={() => setMainTab('portfolio')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  mainTab === 'portfolio'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                포트폴리오
+                <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-700">
+                  {portfolio.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMainTab('ops')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  mainTab === 'ops'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Activity className="h-3.5 w-3.5" />
+                운영 관제판
+              </button>
+            </nav>
+          )}
         </div>
       </header>
 
@@ -305,15 +324,23 @@ export function App() {
       </main>
 
       {/* 푸터 */}
-      <footer className="no-print mt-12 border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div>
-            <b className="text-slate-800">AX 가능성 진단기 (AX Gate)</b> · Built by <b>이현우 (AX PMO)</b> — 공공조달 진단 5일→5시간 전환 · GS인증 1등급 총괄
+      <footer
+        className={`no-print mt-10 ${
+          isQuizMode ? 'pb-8 text-center text-[11px] text-slate-400' : 'border-t border-slate-200 bg-white'
+        }`}
+      >
+        {isQuizMode ? (
+          <div>Built by 이현우 (AX PMO) · 2026 검증 사례 기반 · 실명 미공개 원칙</div>
+        ) : (
+          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+              <b className="text-slate-800">AX 가능성 진단기 (AX Gate)</b> · Built by <b>이현우 (AX PMO)</b> — 공공조달 진단 5일→5시간 전환 · GS인증 1등급 총괄
+            </div>
+            <div>
+              실명 미공개(마스킹 집계) 원칙 · 2026년 검증 공개 사례 기반 · 본 진단은 의사결정 보조용입니다.
+            </div>
           </div>
-          <div>
-            실명 미공개(마스킹 집계) 원칙 · 2026년 검증 공개 사례 기반 · 본 진단은 의사결정 보조용입니다.
-          </div>
-        </div>
+        )}
       </footer>
     </div>
   )

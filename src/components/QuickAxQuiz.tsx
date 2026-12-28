@@ -1,20 +1,16 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  Building2,
   Check,
   Copy,
   Download,
   EyeOff,
-  Flame,
   MapPin,
   PlusCircle,
   RotateCcw,
   Search,
-  ShieldAlert,
   Sparkles,
-  Stethoscope,
   Tag,
   Trophy,
   X,
@@ -28,6 +24,7 @@ import {
   evaluateQuickQuiz,
   getTierForSize,
   QuickQuizResult,
+  QuizQuestion,
   TIER_QUESTIONS,
 } from '../data/quickQuiz'
 import {
@@ -54,6 +51,23 @@ const INDUSTRY_CHOICES: IndustryType[] = [
   '기타 비IT 중견·중소',
 ]
 
+const AXIS_EMOJI: Record<QuizQuestion['axis'], string> = {
+  data: '🗂️',
+  dept: '🤝',
+  usage: '🤖',
+  will: '🔥',
+  lead: '👔',
+  hire: '🧑‍💻',
+  gov: '🎯',
+}
+
+const LOADING_LINES = [
+  '🗂️ 원본 데이터 생존 여부 확인 중…',
+  '👔 팀장님 눈치 지수 계산 중…',
+  '💸 최근 6개월 채용 의지 판독 중…',
+  '🩺 팩트폭격 진단서 인쇄 중…',
+]
+
 function getSizeLabel(sizeId: CompanySizeId): string {
   return COMPANY_SIZE_OPTIONS.find((s) => s.id === sizeId)?.label ?? '100명 이하'
 }
@@ -68,101 +82,90 @@ function downloadShareCardPng(res: QuickQuizResult, hideCompanyName: boolean) {
   const { archetype, score, grade, companySize, radar, company } = res
   const showName = Boolean(company && !hideCompanyName)
 
-  // 배경
+  // 파스텔/비비드 심리테스트 카드 스타일 배경
   ctx.fillStyle = archetype.theme.cardHexBg
   ctx.fillRect(0, 0, 1080, 1080)
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.14)'
-  ctx.lineWidth = 2
-  ctx.strokeRect(48, 48, 984, 984)
+  // 둥근 내부 테두리 느낌
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'
+  ctx.lineWidth = 4
+  ctx.strokeRect(42, 42, 996, 996)
 
-  // 상단 라벨
+  // 상단 뱃지
   ctx.fillStyle = archetype.theme.cardHexAccent
-  ctx.font = '800 26px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = '800 28px Pretendard, "Malgun Gothic", sans-serif'
   ctx.fillText(
-    showName ? `🩺 ${company!.name} AX 가능성 진단서 · AX Gate` : '🩺 AX 가능성 진단서 · AX Gate',
-    92,
-    114
+    showName ? `✨ ${company!.name} AX 가능성 테스트 결과` : '✨ AX 가능성 진단기 테스트 결과',
+    88,
+    118
   )
 
   if (showName) {
-    ctx.fillStyle = 'rgba(255,255,255,0.72)'
-    ctx.font = '600 20px Pretendard, "Malgun Gothic", sans-serif'
-    ctx.fillText(`${company!.location} · ${company!.mainBusiness}`, 92, 148)
+    ctx.fillStyle = 'rgba(255,255,255,0.78)'
+    ctx.font = '600 22px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.fillText(`${company!.location} · ${company!.mainBusiness}`, 88, 154)
   }
 
-  // 규모 배지
-  ctx.fillStyle = 'rgba(255,255,255,0.14)'
-  ctx.fillRect(720, 80, 268, 54)
-  ctx.fillStyle = '#ffffff'
-  ctx.font = '700 24px Pretendard, "Malgun Gothic", sans-serif'
-  ctx.fillText(`규모: ${companySize.shortLabel}`, 748, 115)
-
-  // 이모지 & 유형 제목
-  ctx.font = '800 84px "Segoe UI Emoji", Pretendard, sans-serif'
-  ctx.fillText(archetype.emoji, 92, 255)
-
-  // 우측 점수/등급 스탬프 박스
-  ctx.fillStyle = 'rgba(255,255,255,0.14)'
-  ctx.fillRect(720, 175, 268, 156)
+  // 우측 스탬프
+  ctx.fillStyle = 'rgba(255,255,255,0.16)'
+  ctx.fillRect(735, 86, 255, 148)
   ctx.fillStyle = archetype.theme.cardHexAccent
   ctx.font = '700 22px Pretendard, "Malgun Gothic", sans-serif'
-  ctx.fillText('AX 가능성 / 등급', 762, 215)
+  ctx.fillText(`${COMPANY_TIER_META[res.tier].label}`, 765, 126)
   ctx.fillStyle = '#ffffff'
   ctx.font = '900 58px Pretendard, "Malgun Gothic", sans-serif'
-  ctx.fillText(`${score}% · ${grade}`, 748, 294)
+  ctx.fillText(`${score}% ${grade}`, 762, 202)
+
+  // 메인 캐릭터 이모지 & 유형명
+  ctx.font = '800 104px "Segoe UI Emoji", Pretendard, sans-serif'
+  ctx.fillText(archetype.emoji, 88, 290)
 
   ctx.fillStyle = '#ffffff'
-  ctx.font = '900 54px Pretendard, "Malgun Gothic", sans-serif'
-  wrapCanvasText(ctx, archetype.title, 92, 336, 600, 64)
+  ctx.font = '900 58px Pretendard, "Malgun Gothic", sans-serif'
+  wrapCanvasText(ctx, archetype.title, 88, 376, 860, 68)
 
   ctx.fillStyle = archetype.theme.cardHexAccent
-  ctx.font = '700 25px Pretendard, "Malgun Gothic", sans-serif'
-  wrapCanvasText(ctx, archetype.subtitle, 92, 416, 880, 36)
+  ctx.font = '700 26px Pretendard, "Malgun Gothic", sans-serif'
+  wrapCanvasText(ctx, archetype.subtitle, 88, 452, 900, 38)
 
-  // 뼈폭격 박스
-  ctx.fillStyle = 'rgba(255,255,255,0.1)'
-  ctx.fillRect(92, 480, 896, 134)
+  // 뼈폭격 말풍선
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'
+  ctx.fillRect(88, 514, 904, 136)
   ctx.fillStyle = '#ffffff'
-  ctx.font = '800 30px Pretendard, "Malgun Gothic", sans-serif'
-  wrapCanvasText(ctx, `"${archetype.roastOneLiner}"`, 124, 536, 832, 44)
+  ctx.font = '800 31px Pretendard, "Malgun Gothic", sans-serif'
+  wrapCanvasText(ctx, `"${archetype.roastOneLiner}"`, 122, 572, 836, 44)
 
-  // 4축 진단 점수 바
+  // 4축 캔디 바
   const bars = [
-    { label: '원본 데이터 · 부서 협조', val: radar.dataAndCollab },
-    { label: '담당자 AI 활용 · 기준', val: radar.peopleAndUsage },
-    { label: '전사 의지 · 팀장급 참여', val: radar.leadershipAndLeads },
-    { label: '최근 6개월 AX 채용 투자', val: radar.hiringCommitment },
+    { label: '🗂️ 데이터 · 부서협조', val: radar.dataAndCollab },
+    { label: '🤖 AI 활용 · 기준', val: radar.peopleAndUsage },
+    { label: '👔 의지 · 팀장참여', val: radar.leadershipAndLeads },
+    { label: '🧑‍💻 6개월 채용투자', val: radar.hiringCommitment },
   ]
   bars.forEach((b, idx) => {
-    const y = 668 + idx * 54
-    ctx.fillStyle = '#e2e8f0'
-    ctx.font = '700 22px Pretendard, "Malgun Gothic", sans-serif'
-    ctx.fillText(b.label, 92, y)
-    ctx.fillStyle = 'rgba(255,255,255,0.15)'
-    ctx.fillRect(380, y - 18, 500, 20)
+    const y = 708 + idx * 54
+    ctx.fillStyle = '#f8fafc'
+    ctx.font = '700 23px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.fillText(b.label, 88, y)
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'
+    ctx.fillRect(360, y - 18, 520, 22)
     ctx.fillStyle = archetype.theme.cardHexAccent
-    ctx.fillRect(380, y - 18, Math.round((b.val / 100) * 500), 20)
+    ctx.fillRect(360, y - 18, Math.round((b.val / 100) * 520), 22)
     ctx.fillStyle = '#ffffff'
-    ctx.font = '800 22px Pretendard, "Malgun Gothic", sans-serif'
-    ctx.fillText(`${b.val}점`, 904, y)
+    ctx.font = '800 23px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.fillText(`${b.val}`, 904, y)
   })
 
-  // 처방 1줄
+  // 처방 한 줄
   ctx.fillStyle = archetype.theme.cardHexAccent
   ctx.font = '800 22px Pretendard, "Malgun Gothic", sans-serif'
-  ctx.fillText(`PMO 핵심 처방 (${companySize.label})`, 92, 902)
-  ctx.fillStyle = '#f8fafc'
+  ctx.fillText('🩺 딱 한 줄 처방', 88, 932)
+  ctx.fillStyle = '#ffffff'
   ctx.font = '600 24px Pretendard, "Malgun Gothic", sans-serif'
-  wrapCanvasText(ctx, companySize.tailoredAdvice, 92, 938, 896, 34)
-
-  // 푸터
-  ctx.fillStyle = 'rgba(255,255,255,0.5)'
-  ctx.font = '600 20px Pretendard, "Malgun Gothic", sans-serif'
-  ctx.fillText('무조건 AI를 추천하지 않습니다 · AX Gate (AX PMO Decision OS)', 92, 1004)
+  wrapCanvasText(ctx, companySize.tailoredAdvice, 88, 968, 904, 34)
 
   const link = document.createElement('a')
-  link.download = `ax-diagnosis-${score}pct-${archetype.id.toLowerCase()}.png`
+  link.download = `ax-test-${score}pct-${archetype.id.toLowerCase()}.png`
   link.href = canvas.toDataURL('image/png')
   link.click()
 }
@@ -191,29 +194,49 @@ function wrapCanvasText(
 }
 
 export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRanking }) => {
-  const [phase, setPhase] = useState<'intro' | 'quiz' | 'result'>('intro')
+  const [phase, setPhase] = useState<'intro' | 'quiz' | 'loading' | 'result'>('intro')
   const [stepIndex, setStepIndex] = useState(0)
   const [companySize, setCompanySize] = useState<CompanySizeId | null>(null)
   const [selectedTier, setSelectedTier] = useState<CompanyTierId | null>(null)
+  const [isHighRevEnterprise, setIsHighRevEnterprise] = useState(false)
   const [selectedCompany, setSelectedCompany] = useState<SelectedCompanyInfo | null>(null)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [quizResult, setQuizResult] = useState<QuickQuizResult | null>(null)
   const [copied, setCopied] = useState(false)
   const [hideCompanyOnShare, setHideCompanyOnShare] = useState(false)
+  const [loadingMsgIdx, setLoadingMsgIdx] = useState(0)
 
-  // 회사명 검색 상태
+  // 회사명 검색 (선택)
   const [query, setQuery] = useState('')
   const [customDraftOpen, setCustomDraftOpen] = useState(false)
   const [customLocation, setCustomLocation] = useState<string>('서울 강남구')
   const [customIndustry, setCustomIndustry] = useState<IndustryType>('기타 비IT 중견·중소')
-  const [customBusiness, setCustomBusiness] = useState('')
   const [customSize, setCustomSize] = useState<CompanySizeId>('under_100')
   const [customTier, setCustomTier] = useState<CompanyTierId>('sme')
 
   const matches = useMemo(() => searchCompanies(query), [query])
-  const activeTier: CompanyTierId = selectedTier ?? getTierForSize(companySize ?? 'under_100')
+  const activeTier: CompanyTierId =
+    selectedTier ?? (isHighRevEnterprise ? 'enterprise' : getTierForSize(companySize ?? 'under_100'))
   const tierQuestions = TIER_QUESTIONS[activeTier]
-  const totalSteps = 1 + tierQuestions.length // 총 8단계
+  const totalSteps = 1 + tierQuestions.length // Q1 규모 + 7문항 = 8단계
+
+  useEffect(() => {
+    if (phase !== 'loading') return
+    setLoadingMsgIdx(0)
+    const i1 = setTimeout(() => setLoadingMsgIdx(1), 280)
+    const i2 = setTimeout(() => setLoadingMsgIdx(2), 580)
+    const i3 = setTimeout(() => setLoadingMsgIdx(3), 860)
+    const done = setTimeout(() => {
+      setPhase('result')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }, 1150)
+    return () => {
+      clearTimeout(i1)
+      clearTimeout(i2)
+      clearTimeout(i3)
+      clearTimeout(done)
+    }
+  }, [phase])
 
   const startWithCompanyEntry = (entry: CompanyEntry) => {
     const resolvedTier = entry.tierOverride ?? getTierForSize(entry.sizeId)
@@ -242,7 +265,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
     const info: SelectedCompanyInfo = {
       name: trimmed,
       location: customLocation,
-      mainBusiness: customBusiness.trim() || customIndustry,
+      mainBusiness: customIndustry,
       industry: customIndustry,
       sizeId: customSize,
       tierOverride: customTier,
@@ -257,33 +280,22 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
     setPhase('quiz')
   }
 
-  const startAnonymousWithSize = (sizeId: CompanySizeId) => {
-    const tierToUse = selectedTier ?? getTierForSize(sizeId)
+  const startAnonymous = () => {
     setSelectedCompany(null)
-    setCompanySize(sizeId)
-    setSelectedTier(tierToUse)
+    setCompanySize(null)
+    setSelectedTier(null)
+    setIsHighRevEnterprise(false)
     setAnswers({})
-    setStepIndex(1)
+    setStepIndex(0)
     setPhase('quiz')
   }
 
-  const handleSelectSizeInQuiz = (sizeId: CompanySizeId) => {
-    const nextTier = selectedTier ?? getTierForSize(sizeId)
+  const handlePickSize = (sizeId: CompanySizeId) => {
+    const resolvedTier: CompanyTierId = isHighRevEnterprise ? 'enterprise' : getTierForSize(sizeId)
     setCompanySize(sizeId)
-    if (selectedCompany) {
-      setSelectedCompany({ ...selectedCompany, sizeId, tierOverride: nextTier })
-    }
-    setTimeout(() => setStepIndex(1), 140)
-  }
-
-  const handleSwitchTier = (nextTier: CompanyTierId) => {
-    if (nextTier !== activeTier) {
-      setSelectedTier(nextTier)
-      setAnswers({})
-      if (selectedCompany) {
-        setSelectedCompany({ ...selectedCompany, tierOverride: nextTier })
-      }
-    }
+    setSelectedTier(resolvedTier)
+    setAnswers({})
+    setTimeout(() => setStepIndex(1), 160)
   }
 
   const handleSelectOption = (questionId: string, optionId: string) => {
@@ -291,7 +303,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
     setAnswers(nextAnswers)
 
     if (stepIndex < totalSteps - 1) {
-      setTimeout(() => setStepIndex((i) => i + 1), 140)
+      setTimeout(() => setStepIndex((i) => i + 1), 150)
     } else {
       const evaluated = evaluateQuickQuiz(
         companySize ?? 'under_100',
@@ -300,9 +312,8 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
         activeTier
       )
       setQuizResult(evaluated)
-      setPhase('result')
       onComplete(evaluated)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      setPhase('loading')
     }
   }
 
@@ -316,8 +327,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
   const handleCopyShare = async () => {
     if (!quizResult) return
     try {
-      const text = buildQuizShareText(quizResult, hideCompanyOnShare)
-      await navigator.clipboard.writeText(text)
+      await navigator.clipboard.writeText(buildQuizShareText(quizResult, hideCompanyOnShare))
       setCopied(true)
       setTimeout(() => setCopied(false), 2200)
     } catch {
@@ -325,37 +335,51 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
     }
   }
 
-  // 1) 인트로 — 선택형 회사명 검색(위치·업종 구분) + 익명 규모 선택
+  // =========================================================================
+  // 1) 인트로 — 푸망/케이테스트 스타일 중앙 480px 팝한 심리테스트 커버
+  // =========================================================================
   if (phase === 'intro') {
     return (
-      <div className="mx-auto max-w-4xl space-y-6">
-        <section className="relative rounded-3xl border border-slate-900 bg-slate-900 p-7 text-white shadow-lg sm:p-10">
-          <div className="inline-flex items-center gap-2 rounded-full bg-orange-500/20 px-3.5 py-1 text-xs font-extrabold text-orange-300 ring-1 ring-orange-400/30">
-            <Flame className="h-3.5 w-3.5" />
-            1분 팩트폭격 · 중소 · 중견 · 대기업 규모별 맞춤 진단
+      <div className="mx-auto max-w-[490px] animate-pop">
+        <div className="rounded-[32px] border-2 border-slate-900 bg-white p-6 shadow-[0_10px_0_0_#0f172a] sm:p-8">
+          {/* 상단 스티커 뱃지 */}
+          <div className="flex justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-slate-900 bg-amber-300 px-3.5 py-1 text-xs font-black text-slate-900">
+              ⚡ 1분 직장인 팩트폭격 테스트
+            </span>
           </div>
 
-          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl sm:leading-[1.15]">
-            <span className="text-orange-400">AX 가능성 진단기</span>
-          </h1>
+          {/* 둥둥 떠다니는 캐릭터 이모지 비주얼 */}
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-slate-900 bg-indigo-100 text-3xl -rotate-6">
+              🦴
+            </span>
+            <span className="animate-float flex h-20 w-20 items-center justify-center rounded-3xl border-2 border-slate-900 bg-orange-400 text-5xl shadow-[0_6px_0_0_#0f172a]">
+              🤖
+            </span>
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-slate-900 bg-rose-100 text-3xl rotate-6">
+              🧱
+            </span>
+          </div>
 
-          <p className="mt-3 max-w-xl text-sm text-slate-300">
-            중소·중견·대기업 규모별 <b>8개 초간단 질문</b>으로 AX 가능성과 익명 랭킹(**전자·**제약)을 1분 만에 확인하세요.
-          </p>
+          {/* 메인 타이틀 */}
+          <div className="mt-6 text-center">
+            <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
+              AX 가능성 진단기
+            </h1>
+            <p className="mt-2 text-sm font-bold text-slate-600">
+              지금 AI 도입하면 <span className="text-emerald-600">대박</span>일까,{' '}
+              <span className="text-rose-600">쪽박</span>일까?
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              중소·중견·대기업별 8문항 · 로그인 없음
+            </p>
+          </div>
 
-          {/* A. 회사명 검색 (선택 입력 · 유사 회사명 위치/업종 구분) */}
-          <div className="mt-7 rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-xs font-extrabold text-orange-300">
-                <Search className="h-4 w-4" />
-                회사명으로 시작하기 (선택 입력 · 유사 회사명은 위치·업종으로 구분)
-              </label>
-              <span className="text-[11px] text-slate-300">
-                랭킹에는 **전자 · **제약 형태로 자동 마스킹 집계됩니다
-              </span>
-            </div>
-
-            <div className="relative mt-2.5">
+          {/* 선택형 회사명 입력 (유사 회사명 위치·업종 구분) */}
+          <div className="mt-6">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={query}
@@ -363,8 +387,8 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                   setQuery(e.target.value)
                   setCustomDraftOpen(false)
                 }}
-                placeholder="예: 대웅, 삼양, 한화, 삼성, 세스코… 또는 우리 회사 이름 입력"
-                className="w-full rounded-xl border border-white/25 bg-white px-4 py-3.5 pr-10 text-sm font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-orange-400 focus:outline-none"
+                placeholder="회사명 검색 (선택 · 예: 대웅, 삼양, 삼성)"
+                className="w-full rounded-2xl border-2 border-slate-300 bg-slate-50 py-3 pr-9 pl-10 text-sm font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
               />
               {query && (
                 <button
@@ -373,575 +397,387 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                     setQuery('')
                     setCustomDraftOpen(false)
                   }}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:text-slate-800"
                 >
                   <X className="h-4 w-4" />
                 </button>
               )}
-
-              {/* 자동완성 드롭다운 (유사 회사명 위치 · 주요 업종 · 규모 명확 구분) */}
-              {query.trim().length > 0 && !customDraftOpen && (
-                <div className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-xl">
-                  {matches.length > 0 && (
-                    <div className="divide-y divide-slate-100">
-                      {matches.map((c) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => startWithCompanyEntry(c)}
-                          className="flex w-full flex-col gap-1 px-4 py-3 text-left transition hover:bg-orange-50 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-black text-slate-900">{c.name}</span>
-                              <span className="rounded bg-orange-100 px-2 py-0.5 text-[10px] font-extrabold text-orange-800">
-                                {COMPANY_TIER_META[c.tierOverride ?? getTierForSize(c.sizeId)].label}
-                              </span>
-                              <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
-                                {getSizeLabel(c.sizeId)}
-                              </span>
-                            </div>
-                            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="h-3 w-3 text-orange-500" />
-                                {c.location}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <Tag className="h-3 w-3 text-slate-400" />
-                                {c.mainBusiness}
-                              </span>
-                            </div>
-                          </div>
-                          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-orange-600">
-                            선택 후 진단 시작
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* 목록에 없거나 동명 중소기업 직접 입력 */}
-                  <button
-                    type="button"
-                    onClick={() => setCustomDraftOpen(true)}
-                    className="flex w-full items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-left text-xs font-bold text-slate-800 hover:bg-slate-100"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <PlusCircle className="h-4 w-4 text-orange-600" />
-                      찾는 회사가 없거나 다른 회사인가요?{' '}
-                      <b className="text-orange-600">"{query.trim()}" 위치·업종 직접 지정해서 시작</b>
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
-                  </button>
-                </div>
-              )}
-
-              {/* 직접 입력 2클릭 보충 패널 */}
-              {customDraftOpen && (
-                <div className="mt-2.5 space-y-3 rounded-xl border border-orange-300 bg-white p-4 text-slate-900 shadow-lg">
-                  <div className="flex items-center justify-between">
-                    <div className="text-xs font-extrabold text-slate-900">
-                      "{query.trim()}" 구분 정보 입력 (유사 회사명과 헷갈리지 않게 표시됩니다)
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setCustomDraftOpen(false)}
-                      className="text-xs font-bold text-slate-400 hover:text-slate-700"
-                    >
-                      닫기
-                    </button>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-4">
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600">기업 구분 (매출·계열 기준)</label>
-                      <select
-                        value={customTier}
-                        onChange={(e) => setCustomTier(e.target.value as CompanyTierId)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold"
-                      >
-                        <option value="sme">중소 · 스타트업</option>
-                        <option value="mid">중견기업</option>
-                        <option value="enterprise">대기업 · 그룹사 (고매출·계열 포함)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600">회사 위치 (지역)</label>
-                      <select
-                        value={customLocation}
-                        onChange={(e) => setCustomLocation(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold"
-                      >
-                        {KOREAN_REGIONS.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600">주요 업종</label>
-                      <select
-                        value={customIndustry}
-                        onChange={(e) => setCustomIndustry(e.target.value as IndustryType)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold"
-                      >
-                        {INDUSTRY_CHOICES.map((ind) => (
-                          <option key={ind} value={ind}>
-                            {ind}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600">임직원 인원</label>
-                      <select
-                        value={customSize}
-                        onChange={(e) => {
-                          const next = e.target.value as CompanySizeId
-                          setCustomSize(next)
-                          setCustomTier(getTierForSize(next))
-                        }}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold"
-                      >
-                        {COMPANY_SIZE_OPTIONS.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <input
-                      type="text"
-                      value={customBusiness}
-                      onChange={(e) => setCustomBusiness(e.target.value)}
-                      placeholder="세부 사업 한 줄 (선택, 예: 산업용 부품 제조 / B2B SaaS)"
-                      className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={startWithCustomCompany}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-black text-white hover:bg-orange-600"
-                    >
-                      진단 시작하기
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* B. 회사명 없이 익명으로 규모만 골라 바로 시작 */}
-          <div className="mt-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-300">
-                <Building2 className="h-4 w-4 text-orange-400" />
-                또는 회사명 없이 익명으로 바로 시작하기
-              </div>
-
-              {/* 500명대 고매출/대기업 계열사 등 트랙 직접 고정 선택기 */}
-              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-white/10 p-1 text-[11px]">
-                <span className="px-1.5 text-slate-300">진단 트랙:</span>
-                {([
-                  { id: null, label: '인원 자동' },
-                  { id: 'sme' as const, label: '중소' },
-                  { id: 'mid' as const, label: '중견' },
-                  { id: 'enterprise' as const, label: '대기업(고매출·계열)' },
-                ]).map((t) => (
-                  <button
-                    key={String(t.id)}
-                    type="button"
-                    onClick={() => setSelectedTier(t.id)}
-                    className={`rounded px-2 py-0.5 font-bold transition ${
-                      selectedTier === t.id
-                        ? 'bg-orange-500 text-white'
-                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-5">
-              {COMPANY_SIZE_OPTIONS.map((opt) => {
-                const effTier = selectedTier ?? opt.tier
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => startAnonymousWithSize(opt.id)}
-                    className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-white/5 p-3.5 text-left transition hover:border-orange-400 hover:bg-orange-500 hover:text-white active:scale-[0.98]"
-                  >
-                    <span className="inline-block w-fit rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-300 group-hover:bg-white/20 group-hover:text-white">
-                      {COMPANY_TIER_META[effTier].label}
-                    </span>
-                    <div className="mt-2 text-sm font-black text-white">{opt.label}</div>
-                  </button>
-                )
-              })}
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  '🦴 엑셀 석기시대형',
-                  '📢 말만 AX · 채용 0명형',
-                  '🧱 팀장님 결사반대 · 사일로형',
-                  '🥷 개인기 폭주 · 몰래 챗GPT형',
-                  '⚡ PMO 대기형',
-                  '🚀 상위 5% 출격형',
-                ].map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full bg-white/5 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => onGoRanking(null)}
-                  className="inline-flex items-center gap-1 text-xs font-extrabold text-orange-300 hover:text-orange-200"
-                >
-                  <Trophy className="h-3.5 w-3.5" />
-                  AX 가능성 기업 TOP 랭킹 보기 →
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onGoDeepRoi('coa-review')}
-                  className="text-xs font-bold text-slate-300 underline decoration-slate-500 underline-offset-4 hover:text-white"
-                >
-                  3분 정밀 ROI·품의서 바로가기 →
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 왜 이 8가지 질문이 진짜 AX PMO 기준인가 */}
-        <section className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="text-xs font-extrabold text-orange-600">01. 데이터 보관 + 부서 협조까지 진단</div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              원본 데이터가 어디에 쌓이는지, 타 부서에 요청하면 진짜 원본을 주는지부터 짚습니다.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="text-xs font-extrabold text-slate-900">02. 팀장급 태도 + 최근 6개월 채용 반영</div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              경영진 구호만 요란한지, 팀장급이 막고 있는지, 실제로 사람(채용)을 태웠는지 규모별로 보정해 판정합니다.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="text-xs font-extrabold text-emerald-700">03. 로그인 없음 · 공유 시 회사명 숨김 가능</div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-              공개 통계에는 업종·규모·지역만 익명 집계됩니다. 결과 공유 시 회사명 숨김 토글도 원클릭으로 지원합니다.
-            </p>
-          </div>
-        </section>
-      </div>
-    )
-  }
-
-  // 2) 스냅형 퀴즈 진행 화면 (규모 티어별 세부 분기 문항)
-  if (phase === 'quiz') {
-    const progressPct = Math.round(((stepIndex + 1) / totalSteps) * 100)
-    const isSizeStep = stepIndex === 0
-    const currentQ = !isSizeStep ? tierQuestions[stepIndex - 1] : null
-    const pickedSize = COMPANY_SIZE_OPTIONS.find((c) => c.id === companySize)
-    const tierMeta = COMPANY_TIER_META[activeTier]
-
-    return (
-      <div className="mx-auto max-w-2xl">
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
-            <span className="inline-flex items-center gap-1.5 text-orange-600">
-              Q{stepIndex + 1} / {totalSteps} · {isSizeStep ? '기업 규모' : currentQ?.stepLabel}
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {selectedCompany && (
-                <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-orange-800">
-                  {selectedCompany.name} ({selectedCompany.location})
-                </span>
-              )}
-              {pickedSize && !isSizeStep && (
-                <button
-                  type="button"
-                  onClick={() => setStepIndex(0)}
-                  title="기업 구분·규모 변경하기"
-                  className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
-                >
-                  {tierMeta.label} ✎
-                </button>
-              )}
-              <span>{progressPct}%</span>
-            </div>
-          </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-full rounded-full bg-slate-900 transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-
-          {isSizeStep ? (
-            <>
-              <h2 className="mt-6 text-xl font-black leading-snug text-slate-900 sm:text-2xl">
-                우리 회사 규모를 확인해 주세요
-              </h2>
-              <p className="mt-1.5 text-xs text-slate-500">
-                규모에 따라 최근 6개월 채용 기준과 PMO 처방전이 다르게 적용됩니다.
-              </p>
-
-              <div className="mt-5 space-y-2.5">
-                {COMPANY_SIZE_OPTIONS.map((opt) => {
-                  const selected = companySize === opt.id
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => handleSelectSizeInQuiz(opt.id)}
-                      className={`group flex w-full items-start justify-between gap-3 rounded-2xl border-2 p-4 text-left transition ${
-                        selected
-                          ? 'border-slate-900 bg-slate-900 text-white'
-                          : 'border-slate-200 bg-slate-50/60 text-slate-900 hover:border-slate-900 hover:bg-white'
-                      }`}
-                    >
-                      <div>
-                        <div className="text-sm font-black">{opt.label}</div>
-                        <div className={`mt-0.5 text-xs ${selected ? 'text-slate-300' : 'text-slate-500'}`}>
-                          {opt.tagline}
-                        </div>
-                      </div>
-                      <ArrowRight
-                        className={`mt-1 h-4 w-4 shrink-0 ${
-                          selected ? 'text-orange-400' : 'text-slate-400 group-hover:text-slate-900'
-                        }`}
-                      />
-                    </button>
-                  )
-                })}
-              </div>
-            </>
-          ) : (
-            currentQ && (
-              <>
-                <h2 className="mt-6 text-xl font-black leading-snug text-slate-900 sm:text-2xl">
-                  {currentQ.question}
-                </h2>
-
-                <div className="mt-5 space-y-2.5">
-                  {currentQ.options.map((opt) => {
-                    const selected = answers[currentQ.id] === opt.id
-                    return (
+            {/* 자동완성 리스트 */}
+            {query.trim().length > 0 && !customDraftOpen && (
+              <div className="mt-2 overflow-hidden rounded-2xl border-2 border-slate-900 bg-white shadow-lg">
+                {matches.length > 0 && (
+                  <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto">
+                    {matches.map((c) => (
                       <button
-                        key={opt.id}
+                        key={c.id}
                         type="button"
-                        onClick={() => handleSelectOption(currentQ.id, opt.id)}
-                        className={`group flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-left transition ${
-                          selected
-                            ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                            : 'border-slate-200 bg-slate-50/60 text-slate-900 hover:border-slate-900 hover:bg-white'
-                        }`}
+                        onClick={() => startWithCompanyEntry(c)}
+                        className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition hover:bg-amber-50"
                       >
-                        <span
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black uppercase ${
-                            selected
-                              ? 'bg-orange-500 text-white'
-                              : 'bg-slate-200 text-slate-700 group-hover:bg-slate-900 group-hover:text-white'
-                          }`}
-                        >
-                          {opt.id}
-                        </span>
-                        <span className="text-sm font-bold leading-snug sm:text-[15px]">{opt.label}</span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-sm font-black text-slate-900">{c.name}</span>
+                            <span className="shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-extrabold text-orange-800">
+                              {COMPANY_TIER_META[c.tierOverride ?? getTierForSize(c.sizeId)].label}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                            <span className="inline-flex items-center gap-0.5">
+                              <MapPin className="h-3 w-3 text-orange-500" />
+                              {c.location}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 truncate">
+                              <Tag className="h-3 w-3 text-slate-400" />
+                              {c.mainBusiness}
+                            </span>
+                          </div>
+                        </div>
+                        <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
                       </button>
-                    )
-                  })}
-                </div>
-              </>
-            )
-          )}
+                    ))}
+                  </div>
+                )}
 
-          <div className="mt-6 flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCustomDraftOpen(true)}
+                  className="flex w-full items-center justify-between border-t border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 hover:bg-slate-100"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <PlusCircle className="h-4 w-4 text-orange-600" />
+                    <b className="text-orange-600">"{query.trim()}"</b> 위치·업종 직접 입력하기
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                </button>
+              </div>
+            )}
+
+            {/* 직접 입력 미니 폼 */}
+            {customDraftOpen && (
+              <div className="mt-2 space-y-2.5 rounded-2xl border-2 border-slate-900 bg-amber-50/70 p-3.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={customTier}
+                    onChange={(e) => setCustomTier(e.target.value as CompanyTierId)}
+                    className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"
+                  >
+                    <option value="sme">중소 · 스타트업</option>
+                    <option value="mid">중견기업</option>
+                    <option value="enterprise">대기업 · 그룹사</option>
+                  </select>
+                  <select
+                    value={customSize}
+                    onChange={(e) => {
+                      const next = e.target.value as CompanySizeId
+                      setCustomSize(next)
+                      setCustomTier(getTierForSize(next))
+                    }}
+                    className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"
+                  >
+                    {COMPANY_SIZE_OPTIONS.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={customLocation}
+                    onChange={(e) => setCustomLocation(e.target.value)}
+                    className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"
+                  >
+                    {KOREAN_REGIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={customIndustry}
+                    onChange={(e) => setCustomIndustry(e.target.value as IndustryType)}
+                    className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold"
+                  >
+                    {INDUSTRY_CHOICES.map((ind) => (
+                      <option key={ind} value={ind}>
+                        {ind}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={startWithCustomCompany}
+                  className="w-full rounded-xl border-2 border-slate-900 bg-orange-400 py-2.5 text-xs font-black text-slate-900 shadow-[0_3px_0_0_#0f172a] active:translate-y-0.5 active:shadow-none"
+                >
+                  "{query.trim()}" 테스트 시작하기 👉
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 큼직한 3D 눌림 메인 시작 버튼 (익명/바로 시작) */}
+          <button
+            type="button"
+            onClick={startAnonymous}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-orange-400 px-6 py-4 text-base font-black text-slate-900 shadow-[0_5px_0_0_#0f172a] transition hover:bg-orange-300 active:translate-y-1 active:shadow-none"
+          >
+            익명으로 바로 테스트 시작하기 👉
+          </button>
+
+          {/* 6가지 유형 미리보기 스티커 */}
+          <div className="mt-6 flex flex-wrap justify-center gap-1.5">
+            {[
+              '🦴 엑셀 석기시대',
+              '📢 말만 AX·채용 0명',
+              '🧱 팀장님 결사반대',
+              '🥷 몰래 챗GPT',
+              '⚡ PMO 대기형',
+              '🚀 상위 5% 출격형',
+            ].map((chip) => (
+              <span
+                key={chip}
+                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+
+          {/* 랭킹 구경 버튼 */}
+          <div className="mt-5 border-t border-dashed border-slate-200 pt-4 text-center">
             <button
               type="button"
-              onClick={() => (stepIndex <= 1 ? setPhase('intro') : setStepIndex((i) => i - 1))}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900"
+              onClick={() => onGoRanking(null)}
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-600 hover:text-orange-600"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {stepIndex <= 1 ? '처음으로' : '이전 질문'}
+              <Trophy className="h-3.5 w-3.5 text-orange-500" />
+              **전자 · **제약 AX 가능성 랭킹 구경하기 →
             </button>
-            <span className="text-[11px] text-slate-400">선택하면 다음 질문으로 자동 이동합니다</span>
           </div>
         </div>
       </div>
     )
   }
 
-  // 3) 진단서 결과 화면
+  // =========================================================================
+  // 2) 퀴즈 진행 화면 — 480px 말풍선 카드 + 쫀득한 3D 버튼
+  // =========================================================================
+  if (phase === 'quiz') {
+    const progressPct = Math.round(((stepIndex + 1) / totalSteps) * 100)
+    const isSizeStep = stepIndex === 0
+    const currentQ = !isSizeStep ? tierQuestions[stepIndex - 1] : null
+    const qEmoji = isSizeStep ? '🏢' : currentQ ? AXIS_EMOJI[currentQ.axis] : '✨'
+
+    return (
+      <div className="mx-auto max-w-[490px]">
+        <div
+          key={stepIndex}
+          className="animate-pop rounded-[32px] border-2 border-slate-900 bg-white p-6 shadow-[0_10px_0_0_#0f172a] sm:p-7"
+        >
+          {/* 상단 진행 바 */}
+          <div className="flex items-center justify-between text-xs font-black">
+            <button
+              type="button"
+              onClick={() => (stepIndex === 0 ? setPhase('intro') : setStepIndex((i) => i - 1))}
+              className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              이전
+            </button>
+
+            <span className="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-black text-amber-900">
+              {stepIndex + 1} / {totalSteps}
+            </span>
+
+            <span className="text-slate-400">
+              {selectedCompany ? selectedCompany.name : isSizeStep ? '기업 규모' : COMPANY_TIER_META[activeTier].label}
+            </span>
+          </div>
+
+          <div className="mt-3 h-3 w-full overflow-hidden rounded-full border-2 border-slate-900 bg-slate-100">
+            <div
+              className="h-full rounded-full bg-orange-400 transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+
+          {/* 이모지 + 질문 */}
+          <div className="mt-6 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-slate-900 bg-amber-100 text-3xl shadow-[0_4px_0_0_#0f172a]">
+              {qEmoji}
+            </div>
+            <h2 className="mt-4 text-xl font-black leading-snug text-slate-900 sm:text-[22px]">
+              {isSizeStep ? '회사 규모가 어느 정도인가요?' : currentQ?.question}
+            </h2>
+          </div>
+
+          {/* 선택지 (쫀득한 3D 눌림 버튼) */}
+          {isSizeStep ? (
+            <div className="mt-6 space-y-2.5">
+              {COMPANY_SIZE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handlePickSize(opt.id)}
+                  className="flex w-full items-center justify-between rounded-2xl border-2 border-slate-900 bg-white px-5 py-3.5 text-left text-[15px] font-black text-slate-900 shadow-[0_4px_0_0_#0f172a] transition hover:bg-amber-50 active:translate-y-1 active:shadow-none"
+                >
+                  <span>{opt.label}</span>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">
+                    {isHighRevEnterprise ? '대기업 · 그룹사' : opt.tierLabel}
+                  </span>
+                </button>
+              ))}
+
+              <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-900">
+                <input
+                  type="checkbox"
+                  checked={isHighRevEnterprise}
+                  onChange={(e) => setIsHighRevEnterprise(e.target.checked)}
+                  className="h-4 w-4 accent-slate-900"
+                />
+                인원은 적어도 매출이 높거나 대기업 계열사예요
+              </label>
+            </div>
+          ) : (
+            currentQ && (
+              <div className="mt-6 space-y-3">
+                {currentQ.options.map((opt) => {
+                  const picked = answers[currentQ.id] === opt.id
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSelectOption(currentQ.id, opt.id)}
+                      className={`w-full rounded-2xl border-2 border-slate-900 px-5 py-4 text-left text-[14.5px] font-extrabold leading-snug transition active:translate-y-1 active:shadow-none ${
+                        picked
+                          ? 'bg-slate-900 text-white shadow-none'
+                          : 'bg-white text-slate-900 shadow-[0_4px_0_0_#0f172a] hover:bg-amber-50'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  )
+                })}
+              </div>
+            )
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // =========================================================================
+  // 3) 1초 도파민 분석 로딩 화면
+  // =========================================================================
+  if (phase === 'loading') {
+    return (
+      <div className="mx-auto max-w-[490px] animate-pop">
+        <div className="flex min-h-[420px] flex-col items-center justify-center rounded-[32px] border-2 border-slate-900 bg-white p-8 text-center shadow-[0_10px_0_0_#0f172a]">
+          <div className="animate-float flex h-24 w-24 items-center justify-center rounded-3xl border-2 border-slate-900 bg-amber-300 text-5xl shadow-[0_6px_0_0_#0f172a]">
+            🩺
+          </div>
+          <h2 className="mt-6 text-xl font-black text-slate-900">
+            AX 가능성 정밀 판독 중…
+          </h2>
+          <p className="mt-2 rounded-full bg-slate-100 px-4 py-1.5 text-sm font-bold text-slate-700">
+            {LOADING_LINES[loadingMsgIdx]}
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // =========================================================================
+  // 4) 결과 화면 — 캡처·공유하고 싶은 심리테스트 결과 카드!
+  // =========================================================================
   if (!quizResult) return null
   const { archetype, score, grade, radar, companySize: sizeInfo, company } = quizResult
   const showCompanyName = Boolean(company && !hideCompanyOnShare)
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      {/* 메인 진단서 결과 카드 */}
-      <section className={`rounded-3xl border-2 p-6 shadow-sm sm:p-9 ${archetype.theme.bg} ${archetype.theme.border}`}>
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-block rounded-full px-3 py-1 text-xs font-extrabold ${archetype.theme.badgeBg}`}>
-                {archetype.badge}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white/90 px-3 py-1 text-xs font-bold text-slate-700">
-                <Building2 className="h-3 w-3" />
-                {sizeInfo.label}
-              </span>
-              {showCompanyName && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white/90 px-3 py-1 text-xs font-bold text-slate-800">
-                  <MapPin className="h-3 w-3 text-orange-600" />
-                  {company!.name} ({company!.location} · {company!.mainBusiness})
-                </span>
-              )}
-            </div>
+    <div className="mx-auto max-w-[520px] space-y-5 animate-pop">
+      {/* 메인 결과 카드 (단톡방/인스타 캡처 최적화) */}
+      <section className="overflow-hidden rounded-[32px] border-2 border-slate-900 bg-white shadow-[0_10px_0_0_#0f172a]">
+        {/* 컬러 헤더 영역 */}
+        <div className={`border-b-2 border-slate-900 p-6 text-center ${archetype.theme.bg}`}>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <span className={`rounded-full border border-slate-900 px-3 py-0.5 text-[11px] font-black ${archetype.theme.badgeBg}`}>
+              {archetype.badge}
+            </span>
+            <span className="rounded-full border border-slate-900 bg-white px-2.5 py-0.5 text-[11px] font-black text-slate-800">
+              {COMPANY_TIER_META[quizResult.tier].label} · {sizeInfo.label}
+            </span>
+          </div>
 
-            <div className="mt-4 flex items-center gap-3">
-              <span className="text-5xl sm:text-6xl">{archetype.emoji}</span>
-              <div>
-                <div className="text-xs font-bold text-slate-500">
-                  {showCompanyName ? `${company!.name} AX 가능성 진단 결과` : 'AX 가능성 진단 결과'}
-                </div>
-                <h2 className="text-2xl font-black tracking-tight text-slate-900 sm:text-4xl">
-                  {archetype.title}
-                </h2>
-              </div>
+          {showCompanyName && (
+            <div className="mt-2 text-xs font-extrabold text-slate-700">
+              📍 {company!.name} ({company!.location} · {company!.mainBusiness})
             </div>
-            <p className={`mt-2.5 text-sm font-bold sm:text-base ${archetype.theme.accentText}`}>
-              {archetype.subtitle}
+          )}
+
+          {/* 거대 캐릭터 이모지 */}
+          <div className="mx-auto mt-5 flex h-28 w-28 items-center justify-center rounded-3xl border-2 border-slate-900 bg-white text-6xl shadow-[0_6px_0_0_#0f172a]">
+            {archetype.emoji}
+          </div>
+
+          <h2 className="mt-5 text-3xl font-black tracking-tight text-slate-900">
+            {archetype.title}
+          </h2>
+          <p className={`mt-1.5 text-sm font-bold ${archetype.theme.accentText}`}>
+            {archetype.subtitle}
+          </p>
+
+          {/* AX 가능성 % + 등급 도장 */}
+          <div className="mx-auto mt-5 inline-flex items-center gap-4 rounded-2xl border-2 border-slate-900 bg-white px-6 py-3 shadow-[0_4px_0_0_#0f172a]">
+            <div>
+              <div className="text-[10px] font-bold text-slate-500">AX 가능성</div>
+              <div className="text-2xl font-black text-slate-900">{score}%</div>
+            </div>
+            <div className="h-8 w-0.5 bg-slate-200" />
+            <div>
+              <div className="text-[10px] font-bold text-slate-500">최종 등급</div>
+              <div className={`text-2xl font-black ${archetype.theme.accentText}`}>{grade}등급</div>
+            </div>
+          </div>
+        </div>
+
+        {/* 카드 바디 */}
+        <div className="space-y-5 p-6">
+          {/* 한 줄 팩트폭격 말풍선 */}
+          <div className="rounded-2xl border-2 border-slate-900 bg-slate-900 p-4 text-center text-white">
+            <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+              💥 한 줄 팩트폭격
+            </div>
+            <p className="mt-1.5 text-[15px] font-extrabold leading-relaxed">
+              "{archetype.roastOneLiner}"
             </p>
           </div>
 
-          {/* AX 가능성 % + 등급 스탬프 */}
-          <div className="flex shrink-0 items-center gap-4 self-start rounded-2xl bg-white/90 px-5 py-4 shadow-xs">
-            <div className="text-center">
-              <div className="text-[11px] font-bold text-slate-500">AX 가능성</div>
-              <div className="text-3xl font-black text-slate-900">{score}%</div>
-            </div>
-            <div className="h-10 w-px bg-slate-200" />
-            <div className="text-center">
-              <div className="text-[11px] font-bold text-slate-500">종합 등급</div>
-              <div className={`text-3xl font-black ${archetype.theme.accentText}`}>{grade}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* 한 줄 뼈폭격 말풍선 */}
-        <div className="mt-6 rounded-2xl bg-slate-900 p-5 text-white shadow-xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-orange-400">
-            AX PMO 한 줄 팩트폭격
-          </div>
-          <p className="mt-1.5 text-base font-extrabold leading-relaxed sm:text-lg">
-            "{archetype.roastOneLiner}"
-          </p>
-        </div>
-
-        {/* 공유 액션 바 + 회사명 숨김 토글 */}
-        <div className="mt-5 flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleCopyShare}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800"
-          >
-            {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-            {copied ? '복사 완료! 링크드인·단톡방에 붙여넣기' : '결과 텍스트 복사 (링크드인·카톡 공유)'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => downloadShareCardPng(quizResult, hideCompanyOnShare)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-extrabold text-slate-800 transition hover:bg-slate-50"
-          >
-            <Download className="h-4 w-4" />
-            진단서 이미지 저장 (PNG)
-          </button>
-
-          {company && (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white/80 px-3 py-2 text-xs font-bold text-slate-700">
-              <input
-                type="checkbox"
-                checked={hideCompanyOnShare}
-                onChange={(e) => setHideCompanyOnShare(e.target.checked)}
-                className="h-3.5 w-3.5 accent-slate-900"
-              />
-              <EyeOff className="h-3.5 w-3.5 text-slate-500" />
-              공유 시 회사명 숨기기
-            </label>
-          )}
-
-          <button
-            type="button"
-            onClick={() => onGoRanking(quizResult.companyHash)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-orange-600"
-          >
-            <Trophy className="h-4 w-4" />
-            {quizResult.maskedCompanyName
-              ? `익명 랭킹(${quizResult.maskedCompanyName})에서 순위 보기`
-              : '규모별 AX 가능성 TOP 랭킹 보기'}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleRestart}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-600 hover:bg-white/60 hover:text-slate-900"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            다시 진단하기
-          </button>
-        </div>
-      </section>
-
-      {/* 규모 맞춤 핵심 조언 배너 */}
-      <section className="rounded-2xl border border-orange-200 bg-orange-50/70 p-5">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-orange-800">
-          <Building2 className="h-4 w-4" />
-          「{sizeInfo.label}」 규모 맞춤 AX PMO 핵심 처방
-        </div>
-        <p className="mt-1.5 text-sm font-bold leading-relaxed text-slate-900">{sizeInfo.tailoredAdvice}</p>
-        <p className="mt-1 text-xs text-slate-600">현실 포인트: {sizeInfo.realityHint}</p>
-      </section>
-
-      {/* 4축 진단 점수 바 + CCTV 현실 묘사 & 처방전 */}
-      <div className="grid gap-6 md:grid-cols-12">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-5">
-          <h3 className="text-sm font-extrabold text-slate-900">AX 기초체력 4축 진단 ({COMPANY_TIER_META[quizResult.tier].label} 기준)</h3>
-          <div className="mt-4 space-y-4">
+          {/* 4축 캔디 게이지 */}
+          <div className="space-y-3 rounded-2xl border-2 border-slate-200 bg-slate-50 p-4">
+            <div className="text-xs font-black text-slate-900">📊 4대 핵심 지표 스캔</div>
             {[
-              { label: '원본 데이터 보관 · 부서 협조', value: radar.dataAndCollab },
-              { label: '담당자 AI 활용 · 과제/보안 기준', value: radar.peopleAndUsage },
-              { label: '전사 의지 · 팀장급 관심도', value: radar.leadershipAndLeads },
-              { label: '최근 6개월 AX 채용 투자', value: radar.hiringCommitment },
+              { emoji: '🗂️', label: '데이터 · 부서 협조', value: radar.dataAndCollab },
+              { emoji: '🤖', label: 'AI 활용 · 기준', value: radar.peopleAndUsage },
+              { emoji: '👔', label: '전사 의지 · 팀장 참여', value: radar.leadershipAndLeads },
+              { emoji: '🧑‍💻', label: '최근 6개월 채용 투자', value: radar.hiringCommitment },
             ].map((bar) => (
               <div key={bar.label}>
-                <div className="flex justify-between text-xs">
-                  <span className="font-semibold text-slate-700">{bar.label}</span>
+                <div className="flex justify-between text-xs font-bold">
+                  <span className="text-slate-700">
+                    {bar.emoji} {bar.label}
+                  </span>
                   <span className="font-black text-slate-900">{bar.value}점</span>
                 </div>
-                <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
                   <div
                     className={`h-full rounded-full ${
                       bar.value >= 70
-                        ? 'bg-emerald-600'
+                        ? 'bg-emerald-500'
                         : bar.value >= 45
-                          ? 'bg-amber-500'
-                          : 'bg-rose-600'
+                          ? 'bg-amber-400'
+                          : 'bg-rose-500'
                     }`}
                     style={{ width: `${bar.value}%` }}
                   />
@@ -950,78 +786,113 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             ))}
           </div>
 
-          <div className="mt-6 rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs leading-relaxed text-rose-900">
-            <div className="flex items-center gap-1.5 font-extrabold">
-              <ShieldAlert className="h-4 w-4 text-rose-600" />
-              이대로 추진하면 벌어질 일 (예언)
-            </div>
-            <p className="mt-1.5">{archetype.prophecy}</p>
-          </div>
-        </section>
-
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-7">
+          {/* CCTV 특징 3줄 */}
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900">CCTV로 본 조직 실제 풍경</h3>
-            <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-700">
+            <div className="text-xs font-black text-slate-900">👀 혹시 우리 팀 얘기 아닌가요?</div>
+            <ul className="mt-2 space-y-2 text-xs font-medium leading-relaxed text-slate-700">
               {archetype.companyScenes.map((scene, i) => (
-                <li key={i} className="flex items-start gap-2 rounded-xl bg-slate-50 p-3">
-                  <span className="font-black text-orange-600">0{i + 1}</span>
-                  <span>{scene}</span>
+                <li key={i} className="rounded-xl bg-amber-50/70 px-3.5 py-2.5">
+                  • {scene}
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="border-t border-slate-100 pt-4">
-            <div className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-              <Stethoscope className="h-4 w-4 text-emerald-600" />
-              웃고 끝내지 마세요 — AX PMO 실전 처방전
+          {/* 찰떡 처방 vs 절대 금기 */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 p-3.5">
+              <div className="text-xs font-black text-emerald-900">💊 지금 당장 할 1순위</div>
+              <p className="mt-1.5 text-xs font-semibold leading-relaxed text-emerald-950">
+                {sizeInfo.tailoredAdvice}
+              </p>
             </div>
-            <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-800">
-              {archetype.pmoPrescription.doList.map((item, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-900 p-3.5 text-xs text-white">
-              <span className="font-extrabold text-orange-400">절대 하지 말 것 (DON'T): </span>
-              {archetype.pmoPrescription.dontDo}
+            <div className="rounded-2xl border-2 border-rose-200 bg-rose-50/70 p-3.5">
+              <div className="text-xs font-black text-rose-900">☠️ 이거 하면 망함</div>
+              <p className="mt-1.5 text-xs font-semibold leading-relaxed text-rose-950">
+                {archetype.pmoPrescription.dontDo}
+              </p>
             </div>
-
-            <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-              <b>2026년 근거 데이터:</b> {archetype.evidence2026.text} ({archetype.evidence2026.source})
-            </p>
           </div>
-        </section>
-      </div>
 
-      {/* 심화 퍼널 CTA */}
-      <section className="rounded-3xl border-2 border-slate-900 bg-slate-900 p-6 text-white shadow-md sm:p-8">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[11px] leading-relaxed text-slate-400">
+            참고 (2026): {archetype.evidence2026.text}
+          </p>
+
+          {/* 공유 버튼들 (쫀득한 3D 스타일) */}
+          <div className="space-y-2.5 pt-1">
+            {company && (
+              <label className="flex cursor-pointer items-center justify-center gap-1.5 text-xs font-bold text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={hideCompanyOnShare}
+                  onChange={(e) => setHideCompanyOnShare(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-slate-900"
+                />
+                <EyeOff className="h-3.5 w-3.5" />
+                공유할 때 회사명 숨기기
+              </label>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={handleCopyShare}
+                className="flex items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-900 bg-amber-300 py-3 text-xs font-black text-slate-900 shadow-[0_4px_0_0_#0f172a] transition hover:bg-amber-200 active:translate-y-0.5 active:shadow-none"
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? '복사 완료!' : '결과 텍스트 복사'}
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadShareCardPng(quizResult, hideCompanyOnShare)}
+                className="flex items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-900 bg-white py-3 text-xs font-black text-slate-900 shadow-[0_4px_0_0_#0f172a] transition hover:bg-slate-50 active:translate-y-0.5 active:shadow-none"
+              >
+                <Download className="h-4 w-4" />
+                결과 이미지 저장
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onGoRanking(quizResult.companyHash)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-900 bg-orange-400 py-3.5 text-xs font-black text-slate-900 shadow-[0_4px_0_0_#0f172a] transition hover:bg-orange-300 active:translate-y-0.5 active:shadow-none"
+            >
+              <Trophy className="h-4 w-4" />
+              {quizResult.maskedCompanyName
+                ? `익명 랭킹(${quizResult.maskedCompanyName}) 순위 확인하기`
+                : '중소 · 중견 · 대기업 AX 랭킹 구경하기'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRestart}
+              className="flex w-full items-center justify-center gap-1.5 py-2 text-xs font-bold text-slate-500 hover:text-slate-900"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              처음부터 다시 테스트하기
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 하단 실무자용 심화 PMO 브릿지 (재미 -> 진짜 AX PMO 역량 증명 연결) */}
+      <section className="rounded-3xl border-2 border-slate-900 bg-slate-900 p-5 text-white shadow-[0_6px_0_0_#ea580c]">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-orange-400">
-              <Sparkles className="h-4 w-4" />
-              Step 2 · 조직 진단 끝났으니 이제 실제 업무 숫자로 뽑아보기
+            <div className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              웃고 끝내기엔 뼈 맞았다면? (실무자용)
             </div>
-            <h3 className="mt-1.5 text-xl font-black sm:text-2xl">
-              우리 팀 업무 1개, 3분 만에 진짜 ROI와 1장 품의서로 계산해 볼까요?
-            </h3>
-            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-slate-300">
-              사람 검수(HITL) 시간·교육비까지 뺀 진짜 12개월 순효과, 기존 도구로 충분한지(NON-AI) 여부,
-              2주 파일럿 중단(Kill) 기준, 경영진 보고용 1장 품의서를 바로 만들어 드립니다.
-            </p>
+            <div className="mt-1 text-sm font-black">
+              실제 업무 1개, 3분 ROI · 1장 품의서 뽑아보기
+            </div>
           </div>
-
           <button
             type="button"
             onClick={() => onGoDeepRoi(archetype.recommendedPresetId, company?.industry)}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-orange-500 px-6 py-4 text-sm font-black text-white shadow-sm transition hover:bg-orange-600"
+            className="shrink-0 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-black text-white hover:bg-orange-600"
           >
-            3분 정밀 ROI · 품의서 만들기
-            <ArrowRight className="h-4 w-4" />
+            품의서 만들기 →
           </button>
         </div>
       </section>
