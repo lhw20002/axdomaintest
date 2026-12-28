@@ -1,5 +1,6 @@
-import { CompanySizeId } from './quickQuiz'
+import { CompanySizeId, CompanyTierId } from './quickQuiz'
 import { IndustryType } from '../types'
+import rawKrx from './krxCompanies.json'
 
 export interface CompanyEntry {
   id: string
@@ -9,7 +10,8 @@ export interface CompanyEntry {
   mainBusiness: string    // 주요 업종/사업 (유사 회사명 구분용)
   industry: IndustryType
   sizeId: CompanySizeId
-  tierOverride?: 'sme' | 'mid' | 'enterprise' // 인원이 300~500명대여도 대기업 계열사·고매출이면 대기업 분류
+  tierOverride?: CompanyTierId // 인원이 300~500명대여도 대기업 계열사·고매출이면 대기업 분류
+  market?: string         // 유가 | 코스닥 | 코넥스
 }
 
 export interface SelectedCompanyInfo {
@@ -160,14 +162,56 @@ export const COMPANY_DIRECTORY: CompanyEntry[] = [
   { id: 'korean-air', name: '대한항공', location: '서울 강서구', mainBusiness: '항공 운송 · 물류', industry: '기타 비IT 중견·중소', sizeId: 'over_1000' },
 ]
 
+type KrxTuple = [string, string, string, string, string, string, string]
+
+const MERGED_DIRECTORY: CompanyEntry[] = (() => {
+  const byName = new Set(COMPANY_DIRECTORY.map((c) => c.name.replace(/\s+/g, '').toLowerCase()))
+  const extra: CompanyEntry[] = []
+  const krxList = rawKrx as unknown as KrxTuple[]
+
+  for (let i = 0; i < krxList.length; i++) {
+    const [name, region, mainBusiness, industry, sizeId, tier, market] = krxList[i]
+    const norm = name.replace(/\s+/g, '').toLowerCase()
+    if (byName.has(norm)) continue
+    byName.add(norm)
+    extra.push({
+      id: `krx_${i}`,
+      name,
+      location: region,
+      mainBusiness,
+      industry: industry as IndustryType,
+      sizeId: sizeId as CompanySizeId,
+      tierOverride: tier as CompanyTierId,
+      market,
+    })
+  }
+
+  return [...COMPANY_DIRECTORY, ...extra]
+})()
+
+export const TOTAL_COMPANY_COUNT = MERGED_DIRECTORY.length
+
 export function searchCompanies(query: string): CompanyEntry[] {
   const q = query.trim().toLowerCase()
   if (!q) return []
-  return COMPANY_DIRECTORY.filter((c) => {
-    if (c.name.toLowerCase().includes(q)) return true
-    if (c.mainBusiness.toLowerCase().includes(q)) return true
-    if (c.location.toLowerCase().includes(q)) return true
-    if (c.aliases?.some((a) => a.toLowerCase().includes(q))) return true
-    return false
-  }).slice(0, 8)
+
+  const scored: { item: CompanyEntry; rank: number }[] = []
+
+  for (const c of MERGED_DIRECTORY) {
+    const nameL = c.name.toLowerCase()
+    if (nameL === q) {
+      scored.push({ item: c, rank: 100 })
+    } else if (nameL.startsWith(q)) {
+      scored.push({ item: c, rank: 80 })
+    } else if (nameL.includes(q)) {
+      scored.push({ item: c, rank: 60 })
+    } else if (c.aliases?.some((a) => a.toLowerCase().includes(q))) {
+      scored.push({ item: c, rank: 50 })
+    } else if (c.mainBusiness.toLowerCase().includes(q) || c.location.toLowerCase().includes(q)) {
+      scored.push({ item: c, rank: 20 })
+    }
+  }
+
+  scored.sort((a, b) => b.rank - a.rank || a.item.name.length - b.item.name.length)
+  return scored.slice(0, 12).map((s) => s.item)
 }

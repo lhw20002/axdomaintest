@@ -388,7 +388,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                   setQuery(e.target.value)
                   setCustomDraftOpen(false)
                 }}
-                placeholder="회사명 검색 (선택 · 예: 대웅, 삼양, 삼성)"
+                placeholder="회사명 검색 (국내 상장사·주요기업 2,800+곳)"
                 className="w-full rounded-2xl border-2 border-slate-300 bg-slate-50 py-3 pr-9 pl-10 text-sm font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:outline-none"
               />
               {query && (
