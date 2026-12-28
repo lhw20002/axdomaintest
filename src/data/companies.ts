@@ -9,6 +9,7 @@ export interface CompanyEntry {
   mainBusiness: string    // 주요 업종/사업 (유사 회사명 구분용)
   industry: IndustryType
   sizeId: CompanySizeId
+  tierOverride?: 'sme' | 'mid' | 'enterprise' // 인원이 300~500명대여도 대기업 계열사·고매출이면 대기업 분류
 }
 
 export interface SelectedCompanyInfo {
@@ -17,6 +18,7 @@ export interface SelectedCompanyInfo {
   mainBusiness: string
   industry: IndustryType
   sizeId: CompanySizeId
+  tierOverride?: 'sme' | 'mid' | 'enterprise'
   isCustom?: boolean
 }
 
@@ -45,13 +47,13 @@ export const KOREAN_REGIONS = [
 export const COMPANY_DIRECTORY: CompanyEntry[] = [
   // 대웅 계열 (유사 회사명 구분 예시)
   { id: 'daewoong-pharm', name: '대웅제약', aliases: ['대웅'], location: '서울 강남구', mainBusiness: '의약품 제조 · 전문의약품', industry: '제약·바이오·헬스케어', sizeId: 'over_1000' },
-  { id: 'daewoong-bio', name: '대웅바이오', aliases: ['대웅'], location: '경기 성남시', mainBusiness: '원료의약품 · 완제의약품 제조', industry: '제약·바이오·헬스케어', sizeId: '500_to_1000' },
-  { id: 'daewoong-hold', name: '대웅', aliases: ['대웅홀딩스'], location: '서울 강남구', mainBusiness: '지주회사 · 그룹 경영지원', industry: '제약·바이오·헬스케어', sizeId: 'under_300' },
+  { id: 'daewoong-bio', name: '대웅바이오', aliases: ['대웅'], location: '경기 성남시', mainBusiness: '원료의약품 · 완제의약품 제조', industry: '제약·바이오·헬스케어', sizeId: '500_to_1000', tierOverride: 'enterprise' },
+  { id: 'daewoong-hold', name: '대웅', aliases: ['대웅홀딩스'], location: '서울 강남구', mainBusiness: '지주회사 · 그룹 경영지원', industry: '제약·바이오·헬스케어', sizeId: 'under_300', tierOverride: 'enterprise' },
 
   // 삼양 계열 (동명/유사명 대표 예시)
   { id: 'samyang-foods', name: '삼양식품', aliases: ['삼양', '불닭'], location: '서울 성북구', mainBusiness: '라면 · 스낵 식품 제조', industry: '유통·커머스·식품', sizeId: 'over_1000' },
   { id: 'samyang-corp', name: '삼양사', aliases: ['삼양'], location: '서울 종로구', mainBusiness: '화학 · 식품소재 제조', industry: '제조·생산', sizeId: 'over_1000' },
-  { id: 'samyang-hold', name: '삼양홀딩스', aliases: ['삼양'], location: '서울 종로구', mainBusiness: '지주 · 바이오팜', industry: '제약·바이오·헬스케어', sizeId: 'under_300' },
+  { id: 'samyang-hold', name: '삼양홀딩스', aliases: ['삼양'], location: '서울 종로구', mainBusiness: '지주 · 바이오팜', industry: '제약·바이오·헬스케어', sizeId: 'under_300', tierOverride: 'enterprise' },
 
   // 한화 계열
   { id: 'hanwha-ocean', name: '한화오션', aliases: ['한화', '대우조선'], location: '경남 거제시', mainBusiness: '조선 · 해양플랜트', industry: '제조·생산', sizeId: 'over_1000' },
@@ -81,7 +83,7 @@ export const COMPANY_DIRECTORY: CompanyEntry[] = [
   { id: 'sk-ax', name: 'SK AX', aliases: ['SK', 'SK C&C', 'SKCC'], location: '경기 성남시', mainBusiness: 'AX 컨설팅 · 엔터프라이즈 IT', industry: 'IT·서비스·컨설팅', sizeId: 'over_1000' },
   { id: 'sk-hynix', name: 'SK하이닉스', aliases: ['SK'], location: '경기 이천시', mainBusiness: '메모리 반도체 제조', industry: '제조·생산', sizeId: 'over_1000' },
   { id: 'sk-inno', name: 'SK이노베이션', aliases: ['SK'], location: '서울 종로구', mainBusiness: '정유 · 화학 · 배터리', industry: '공공·에너지·건설', sizeId: 'over_1000' },
-  { id: 'sk-biopharm', name: 'SK바이오팜', aliases: ['SK'], location: '경기 성남시', mainBusiness: '신약 개발 · 제약바이오', industry: '제약·바이오·헬스케어', sizeId: 'under_300' },
+  { id: 'sk-biopharm', name: 'SK바이오팜', aliases: ['SK'], location: '경기 성남시', mainBusiness: '신약 개발 · 제약바이오', industry: '제약·바이오·헬스케어', sizeId: 'under_300', tierOverride: 'enterprise' },
 
   // LG 계열
   { id: 'lg-elec', name: 'LG전자', aliases: ['LG'], location: '서울 영등포구', mainBusiness: '가전 · 전장 · B2B 솔루션', industry: '제조·생산', sizeId: 'over_1000' },
@@ -130,7 +132,7 @@ export const COMPANY_DIRECTORY: CompanyEntry[] = [
   { id: 'kakao', name: '카카오', aliases: ['KAKAO'], location: '경기 성남시', mainBusiness: '메신저 · 플랫폼 서비스', industry: 'IT·서비스·컨설팅', sizeId: 'over_1000' },
   { id: 'coupang', name: '쿠팡', location: '서울 송파구', mainBusiness: '이커머스 · 로켓배송 물류', industry: '유통·커머스·식품', sizeId: 'over_1000' },
   { id: 'woowahan', name: '우아한형제들 (배달의민족)', aliases: ['배민', '배달의민족'], location: '서울 송파구', mainBusiness: '음식배달 · 커머스 플랫폼', industry: 'IT·서비스·컨설팅', sizeId: 'over_1000' },
-  { id: 'daangn', name: '당근마켓 (당근)', aliases: ['당근'], location: '서울 서초구', mainBusiness: '지역 커뮤니티 · 중고거래', industry: 'IT·서비스·컨설팅', sizeId: '500_to_1000' },
+  { id: 'daangn', name: '당근마켓 (당근)', aliases: ['당근'], location: '서울 서초구', mainBusiness: '지역 커뮤니티 · 중고거래', industry: 'IT·서비스·컨설팅', sizeId: '500_to_1000', tierOverride: 'mid' },
   { id: 'musinsa', name: '무신사', location: '서울 성동구', mainBusiness: '패션 이커머스 · 브랜드', industry: '유통·커머스·식품', sizeId: 'over_1000' },
   { id: 'nearslab', name: '니어스랩', location: '서울 강남구', mainBusiness: '자율비행 드론 · AI 안전점검', industry: 'IT·서비스·컨설팅', sizeId: 'under_300' },
   { id: 'bimatrix', name: '비아이매트릭스', location: '서울 강남구', mainBusiness: 'BI · AI 데이터 분석 솔루션', industry: 'IT·서비스·컨설팅', sizeId: 'under_300' },

@@ -112,9 +112,9 @@ export const RankingBoard: React.FC<Props> = ({ highlightCompanyHash, onStartDia
         <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-200/70 p-1">
           {([
             { id: 'all', label: '전체 TOP' },
-            { id: 'enterprise', label: '대기업 (1,000명+)' },
-            { id: 'mid', label: '중견기업 (300~1,000명)' },
-            { id: 'sme', label: '중소기업 (100명 이하)' },
+            { id: 'enterprise', label: '대기업 · 그룹사' },
+            { id: 'mid', label: '중견기업' },
+            { id: 'sme', label: '중소 · 스타트업' },
           ] as const).map((tab) => (
             <button
               key={tab.id}

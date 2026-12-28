@@ -23,20 +23,23 @@ export interface CompanySizeOption {
 
 export const COMPANY_TIER_META: Record<
   CompanyTierId,
-  { label: string; scopeTitle: string; scopeDesc: string }
+  { label: string; shortHint: string; scopeTitle: string; scopeDesc: string }
 > = {
   sme: {
-    label: '중소기업',
+    label: '중소 · 스타트업',
+    shortHint: '소규모 · 초기 성장 (보통 100명 이하)',
     scopeTitle: '중소·스타트업 AX 진단 트랙',
     scopeDesc: '거창한 시스템보다 원본 파일 정리 · 대표/실무 실행력 · 소액 도구 투자로 당장 시간을 줄이는 구간',
   },
   mid: {
     label: '중견기업',
+    shortHint: '강소·중견 (매출·조직 확장기)',
     scopeTitle: '강소·중견기업 AX 진단 트랙',
     scopeDesc: 'ERP↔엑셀 단절 해소 · 부서 간 원본 데이터 협조 · 팀장급 참여 · 첫 전담 인력 채용이 승부처인 구간',
   },
   enterprise: {
-    label: '대기업',
+    label: '대기업 · 그룹사',
+    shortHint: '고매출·대기업 계열사 (500명대 포함)',
     scopeTitle: '대기업·그룹사 AX 진단 트랙',
     scopeDesc: '도구 설치 이후의 전사 데이터 개방 · 실사용률 · 팀장 KPI 연계 · 좀비 PoC 구조조정(Kill)이 핵심인 구간',
   },
@@ -1124,9 +1127,10 @@ export function buildQuizShareText(res: QuickQuizResult, hideCompanyName: boolea
   const headerLine = showName
     ? `🩺 [${res.company!.name} AX 가능성 진단 결과]`
     : `🩺 [AX 가능성 진단기 결과]`
+  const tierLabel = COMPANY_TIER_META[res.tier].label
   const companyMeta = showName
-    ? `• 기업 정보: ${res.company!.name} (${res.company!.location} · ${res.company!.mainBusiness})`
-    : `• 기업 규모: ${res.companySize.tierLabel} (${res.companySize.label})${res.company ? ` · ${res.company.industry}` : ''}`
+    ? `• 기업 정보: ${res.company!.name} (${res.company!.location} · ${res.company!.mainBusiness} · ${tierLabel})`
+    : `• 기업 구분: ${tierLabel} (${res.companySize.label})${res.company ? ` · ${res.company.industry}` : ''}`
 
   return [
     headerLine,
@@ -1142,11 +1146,12 @@ export function buildQuizShareText(res: QuickQuizResult, hideCompanyName: boolea
 export function evaluateQuickQuiz(
   companySizeId: CompanySizeId,
   answers: Record<string, string>,
-  company: SelectedCompanyInfo | null = null
+  company: SelectedCompanyInfo | null = null,
+  explicitTier?: CompanyTierId
 ): QuickQuizResult {
   const companySize =
     COMPANY_SIZE_OPTIONS.find((c) => c.id === companySizeId) ?? COMPANY_SIZE_OPTIONS[2]
-  const tier = companySize.tier
+  const tier: CompanyTierId = explicitTier ?? company?.tierOverride ?? companySize.tier
   const questions = TIER_QUESTIONS[tier]
 
   let rawReadiness = 0
@@ -1171,16 +1176,16 @@ export function evaluateQuickQuiz(
     soloShadow += picked.scores.soloShadow ?? 0
   }
 
-  // 규모 세부 보정: 10명 이내는 소규모 기동성 보정, 대기업(1,000+)이 채용 0명('a')이면 추가 페널티
+  // 규모/티어 세부 보정: 10명 이내는 소규모 기동성 보정, 대기업 트랙이 채용 0명('a')이면 추가 페널티
   let sizeAdjust = 0
   const hireQ = questions.find((q) => q.axis === 'hire')
   const hireAns = hireQ ? answers[hireQ.id] : undefined
-  if (companySizeId === 'under_10' && (hireAns === 'a' || hireAns === 'b')) {
+  if (companySizeId === 'under_10' && tier === 'sme' && (hireAns === 'a' || hireAns === 'b')) {
     sizeAdjust += 5
-  } else if (companySizeId === 'over_1000' && hireAns === 'a') {
+  } else if (tier === 'enterprise' && hireAns === 'a') {
     sizeAdjust -= 6
     talkOnly += 3
-  } else if ((companySizeId === 'under_300' || companySizeId === '500_to_1000') && hireAns === 'a') {
+  } else if (tier === 'mid' && hireAns === 'a') {
     sizeAdjust -= 4
     talkOnly += 2
   }

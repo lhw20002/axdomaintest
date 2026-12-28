@@ -24,6 +24,7 @@ import {
   COMPANY_SIZE_OPTIONS,
   COMPANY_TIER_META,
   CompanySizeId,
+  CompanyTierId,
   evaluateQuickQuiz,
   getTierForSize,
   QuickQuizResult,
@@ -193,6 +194,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
   const [phase, setPhase] = useState<'intro' | 'quiz' | 'result'>('intro')
   const [stepIndex, setStepIndex] = useState(0)
   const [companySize, setCompanySize] = useState<CompanySizeId | null>(null)
+  const [selectedTier, setSelectedTier] = useState<CompanyTierId | null>(null)
   const [selectedCompany, setSelectedCompany] = useState<SelectedCompanyInfo | null>(null)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [quizResult, setQuizResult] = useState<QuickQuizResult | null>(null)
@@ -206,26 +208,31 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
   const [customIndustry, setCustomIndustry] = useState<IndustryType>('기타 비IT 중견·중소')
   const [customBusiness, setCustomBusiness] = useState('')
   const [customSize, setCustomSize] = useState<CompanySizeId>('under_100')
+  const [customTier, setCustomTier] = useState<CompanyTierId>('sme')
 
   const matches = useMemo(() => searchCompanies(query), [query])
-  const activeTier = getTierForSize(companySize ?? 'under_100')
+  const activeTier: CompanyTierId = selectedTier ?? getTierForSize(companySize ?? 'under_100')
   const tierQuestions = TIER_QUESTIONS[activeTier]
   const totalSteps = 1 + tierQuestions.length // 총 8단계
 
   const startWithCompanyEntry = (entry: CompanyEntry) => {
+    const resolvedTier = entry.tierOverride ?? getTierForSize(entry.sizeId)
     const info: SelectedCompanyInfo = {
       name: entry.name,
       location: entry.location,
       mainBusiness: entry.mainBusiness,
       industry: entry.industry,
       sizeId: entry.sizeId,
+      tierOverride: resolvedTier,
       isCustom: false,
     }
     setSelectedCompany(info)
     setCompanySize(entry.sizeId)
+    setSelectedTier(resolvedTier)
+    setAnswers({})
     setQuery(entry.name)
     setCustomDraftOpen(false)
-    setStepIndex(1) // 규모 자동 선택 -> 바로 Q2(원본 데이터)부터 시작!
+    setStepIndex(1)
     setPhase('quiz')
   }
 
@@ -238,33 +245,45 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
       mainBusiness: customBusiness.trim() || customIndustry,
       industry: customIndustry,
       sizeId: customSize,
+      tierOverride: customTier,
       isCustom: true,
     }
     setSelectedCompany(info)
     setCompanySize(customSize)
+    setSelectedTier(customTier)
+    setAnswers({})
     setCustomDraftOpen(false)
     setStepIndex(1)
     setPhase('quiz')
   }
 
   const startAnonymousWithSize = (sizeId: CompanySizeId) => {
+    const tierToUse = selectedTier ?? getTierForSize(sizeId)
     setSelectedCompany(null)
     setCompanySize(sizeId)
+    setSelectedTier(tierToUse)
+    setAnswers({})
     setStepIndex(1)
     setPhase('quiz')
   }
 
   const handleSelectSizeInQuiz = (sizeId: CompanySizeId) => {
-    const prevTier = getTierForSize(companySize ?? 'under_100')
-    const nextTier = getTierForSize(sizeId)
+    const nextTier = selectedTier ?? getTierForSize(sizeId)
     setCompanySize(sizeId)
-    if (prevTier !== nextTier) {
-      setAnswers({}) // 티어 변경 시 해당 티어 문항으로 초기화
-    }
     if (selectedCompany) {
-      setSelectedCompany({ ...selectedCompany, sizeId })
+      setSelectedCompany({ ...selectedCompany, sizeId, tierOverride: nextTier })
     }
     setTimeout(() => setStepIndex(1), 140)
+  }
+
+  const handleSwitchTier = (nextTier: CompanyTierId) => {
+    if (nextTier !== activeTier) {
+      setSelectedTier(nextTier)
+      setAnswers({})
+      if (selectedCompany) {
+        setSelectedCompany({ ...selectedCompany, tierOverride: nextTier })
+      }
+    }
   }
 
   const handleSelectOption = (questionId: string, optionId: string) => {
@@ -274,7 +293,12 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
     if (stepIndex < totalSteps - 1) {
       setTimeout(() => setStepIndex((i) => i + 1), 140)
     } else {
-      const evaluated = evaluateQuickQuiz(companySize ?? 'under_100', nextAnswers, selectedCompany)
+      const evaluated = evaluateQuickQuiz(
+        companySize ?? 'under_100',
+        nextAnswers,
+        selectedCompany,
+        activeTier
+      )
       setQuizResult(evaluated)
       setPhase('result')
       onComplete(evaluated)
@@ -371,6 +395,9 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-black text-slate-900">{c.name}</span>
+                              <span className="rounded bg-orange-100 px-2 py-0.5 text-[10px] font-extrabold text-orange-800">
+                                {COMPANY_TIER_META[c.tierOverride ?? getTierForSize(c.sizeId)].label}
+                              </span>
                               <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
                                 {getSizeLabel(c.sizeId)}
                               </span>
@@ -426,7 +453,19 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                       닫기
                     </button>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-4">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600">기업 구분 (매출·계열 기준)</label>
+                      <select
+                        value={customTier}
+                        onChange={(e) => setCustomTier(e.target.value as CompanyTierId)}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold"
+                      >
+                        <option value="sme">중소 · 스타트업</option>
+                        <option value="mid">중견기업</option>
+                        <option value="enterprise">대기업 · 그룹사 (고매출·계열 포함)</option>
+                      </select>
+                    </div>
                     <div>
                       <label className="block text-[11px] font-bold text-slate-600">회사 위치 (지역)</label>
                       <select
@@ -456,10 +495,14 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600">회사 규모</label>
+                      <label className="block text-[11px] font-bold text-slate-600">임직원 인원</label>
                       <select
                         value={customSize}
-                        onChange={(e) => setCustomSize(e.target.value as CompanySizeId)}
+                        onChange={(e) => {
+                          const next = e.target.value as CompanySizeId
+                          setCustomSize(next)
+                          setCustomTier(getTierForSize(next))
+                        }}
                         className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs font-semibold"
                       >
                         {COMPANY_SIZE_OPTIONS.map((s) => (
@@ -494,30 +537,59 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
 
           {/* B. 회사명 없이 익명으로 규모만 골라 바로 시작 */}
           <div className="mt-6">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-slate-300">
-              <Building2 className="h-4 w-4 text-orange-400" />
-              또는 회사명 없이 익명으로 규모만 눌러 바로 시작하기
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-300">
+                <Building2 className="h-4 w-4 text-orange-400" />
+                또는 회사명 없이 익명으로 바로 시작하기
+              </div>
+
+              {/* 500명대 고매출/대기업 계열사 등 트랙 직접 고정 선택기 */}
+              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-white/10 p-1 text-[11px]">
+                <span className="px-1.5 text-slate-300">진단 트랙:</span>
+                {([
+                  { id: null, label: '인원 자동' },
+                  { id: 'sme' as const, label: '중소' },
+                  { id: 'mid' as const, label: '중견' },
+                  { id: 'enterprise' as const, label: '대기업(고매출·계열)' },
+                ]).map((t) => (
+                  <button
+                    key={String(t.id)}
+                    type="button"
+                    onClick={() => setSelectedTier(t.id)}
+                    className={`rounded px-2 py-0.5 font-bold transition ${
+                      selectedTier === t.id
+                        ? 'bg-orange-500 text-white'
+                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="mt-3 grid gap-2.5 sm:grid-cols-5">
-              {COMPANY_SIZE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => startAnonymousWithSize(opt.id)}
-                  className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-white/5 p-3.5 text-left transition hover:border-orange-400 hover:bg-orange-500 hover:text-white active:scale-[0.98]"
-                >
-                  <div>
-                    <span className="inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-300 group-hover:bg-white/20 group-hover:text-white">
-                      {opt.tierLabel} 트랙
-                    </span>
-                    <div className="mt-1.5 text-sm font-black text-white">{opt.label}</div>
-                  </div>
-                  <div className="mt-1.5 text-[11px] leading-snug text-slate-300 group-hover:text-orange-50">
-                    {opt.tagline.slice(0, 24)}…
-                  </div>
-                </button>
-              ))}
+              {COMPANY_SIZE_OPTIONS.map((opt) => {
+                const effTier = selectedTier ?? opt.tier
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => startAnonymousWithSize(opt.id)}
+                    className="group flex flex-col justify-between rounded-2xl border border-white/15 bg-white/5 p-3.5 text-left transition hover:border-orange-400 hover:bg-orange-500 hover:text-white active:scale-[0.98]"
+                  >
+                    <div>
+                      <span className="inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-orange-300 group-hover:bg-white/20 group-hover:text-white">
+                        {COMPANY_TIER_META[effTier].label}
+                      </span>
+                      <div className="mt-1.5 text-sm font-black text-white">{opt.label}</div>
+                    </div>
+                    <div className="mt-1.5 text-[11px] leading-snug text-slate-300 group-hover:text-orange-50">
+                      {opt.tagline.slice(0, 24)}…
+                    </div>
+                  </button>
+                )
+              })}
             </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
@@ -610,18 +682,36 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                 <button
                   type="button"
                   onClick={() => setStepIndex(0)}
-                  title="규모 변경하기"
+                  title="기업 구분·규모 변경하기"
                   className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
                 >
-                  {pickedSize.tierLabel} · {pickedSize.label} ✎
+                  {tierMeta.label} · {pickedSize.label} ✎
                 </button>
               )}
               <span>{progressPct}%</span>
             </div>
           </div>
           {!isSizeStep && (
-            <div className="mt-2 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
-              <b className="text-slate-900">{tierMeta.scopeTitle}:</b> {tierMeta.scopeDesc}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
+              <span>
+                <b className="text-slate-900">{tierMeta.scopeTitle}:</b> {tierMeta.scopeDesc}
+              </span>
+              <div className="flex items-center gap-1">
+                {(['sme', 'mid', 'enterprise'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => handleSwitchTier(t)}
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      activeTier === t
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white text-slate-500 hover:text-slate-900'
+                    }`}
+                  >
+                    {t === 'sme' ? '중소' : t === 'mid' ? '중견' : '대기업'}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
@@ -766,8 +856,8 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
               <div>
                 <div className="text-xs font-bold text-slate-500">
                   {showCompanyName
-                    ? `${company!.name} · ${sizeInfo.tierLabel} 트랙 진단 유형`
-                    : `${sizeInfo.tierLabel} 트랙 AX 가능성 진단 유형`}
+                    ? `${company!.name} · ${COMPANY_TIER_META[quizResult.tier].label} 트랙 진단 유형`
+                    : `${COMPANY_TIER_META[quizResult.tier].label} 트랙 AX 가능성 진단 유형`}
                 </div>
                 <h2 className="text-2xl font-black tracking-tight text-slate-900 sm:text-4xl">
                   {archetype.title}
@@ -871,7 +961,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
       {/* 4축 진단 점수 바 + CCTV 현실 묘사 & 처방전 */}
       <div className="grid gap-6 md:grid-cols-12">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-5">
-          <h3 className="text-sm font-extrabold text-slate-900">AX 기초체력 4축 진단 ({sizeInfo.tierLabel} 기준)</h3>
+          <h3 className="text-sm font-extrabold text-slate-900">AX 기초체력 4축 진단 ({COMPANY_TIER_META[quizResult.tier].label} 기준)</h3>
           <div className="mt-4 space-y-4">
             {[
               { label: '원본 데이터 보관 · 부서 협조', value: radar.dataAndCollab },
