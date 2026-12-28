@@ -16,8 +16,18 @@ const BUCKET_COUNT = 128
 const records = JSON.parse(fs.readFileSync(srcPath, 'utf8'))
 const buckets = Array.from({ length: BUCKET_COUNT }, () => [])
 
+function normalizeName(raw) {
+  return String(raw || '')
+    .replace(/（/g, '(')
+    .replace(/）/g, ')')
+    .replace(/^(주식회사|\(주\)|㈜|\(유\)|\(합\)|\(재\)|\(사\))\s*/i, '')
+    .replace(/\s*(\(주\)|㈜|주식회사|\(유\)|\(합\)|\(재\)|\(사\))$/i, '')
+    .replace(/\s+/g, '')
+    .toLowerCase()
+}
+
 for (const r of records) {
-  const norm = String(r[1] || '')
+  const norm = normalizeName(r[0])
   if (!norm) continue
   const idx = norm.charCodeAt(0) % BUCKET_COUNT
   // Compact tuple: [name, location, mainBiz, emp] (already sorted by emp DESC)

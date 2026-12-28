@@ -138,6 +138,7 @@ export const COMPANY_DIRECTORY: CompanyEntry[] = [
   { id: 'musinsa', name: '무신사', location: '서울 성동구', mainBusiness: '패션 이커머스 · 브랜드', industry: '유통·커머스·식품', sizeId: 'over_1000' },
   { id: 'nearslab', name: '니어스랩', location: '서울 강남구', mainBusiness: '자율비행 드론 · AI 안전점검', industry: 'IT·서비스·컨설팅', sizeId: 'under_300' },
   { id: 'bimatrix', name: '비아이매트릭스', location: '서울 강남구', mainBusiness: 'BI · AI 데이터 분석 솔루션', industry: 'IT·서비스·컨설팅', sizeId: 'under_300' },
+  { id: 'victorim', name: '빅토림', aliases: ['VICTORIM', 'victorim', '지커스', 'GICUS'], location: '세종 조치원읍', mainBusiness: 'AI·데이터 기반 공공시장 진입 솔루션', industry: 'IT·서비스·컨설팅', sizeId: 'under_10', tierOverride: 'sme' },
 
   // 소비재 · 뷰티 · 식품 · 중견기업
   { id: 'amore', name: '아모레퍼시픽', aliases: ['아모레'], location: '서울 용산구', mainBusiness: '화장품 · 글로벌 뷰티', industry: '유통·커머스·식품', sizeId: 'over_1000' },

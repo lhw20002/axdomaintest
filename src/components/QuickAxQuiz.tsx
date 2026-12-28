@@ -493,6 +493,12 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                   </div>
                 )}
 
+                {!remoteSearching && matches.length === 0 && (
+                  <div className="px-3.5 py-2.5 text-[11px] font-bold text-slate-500">
+                    국민연금(3인↑)·금융위 법인 DB에 없는 개인사업자·초기 스타트업은 아래에서 바로 입력해 시작할 수 있어요.
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setCustomDraftOpen(true)}

@@ -105,8 +105,10 @@ for (let i = 1; i < lines.length; i++) {
   if (!name || emp < 3) continue
 
   const norm = name
+    .replace(/（/g, '(')
+    .replace(/）/g, ')')
     .replace(/^(주식회사|\(주\)|㈜|\(유\)|\(합\)|\(재\)|\(사\))\s*/i, '')
-    .replace(/\s*(\(주\)|㈜|주식회사|\(유\))$/i, '')
+    .replace(/\s*(\(주\)|㈜|주식회사|\(유\)|\(합\)|\(재\)|\(사\))$/i, '')
     .replace(/\s+/g, '')
     .toLowerCase()
   if (!norm) continue

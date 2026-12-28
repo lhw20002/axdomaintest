@@ -27,8 +27,10 @@ interface SearchCompanyItem {
 
 function normalizeQuery(raw: string): string {
   return raw
+    .replace(/（/g, '(')
+    .replace(/）/g, ')')
     .replace(/^(주식회사|\(주\)|㈜|\(유\)|\(합\)|\(재\)|\(사\))\s*/i, '')
-    .replace(/\s*(\(주\)|㈜|주식회사|\(유\))$/i, '')
+    .replace(/\s*(\(주\)|㈜|주식회사|\(유\)|\(합\)|\(재\)|\(사\))$/i, '')
     .replace(/\s+/g, '')
     .toLowerCase()
     .trim()
