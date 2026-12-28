@@ -99,7 +99,7 @@ export const PortfolioBoard: React.FC<Props> = ({
     <div className="space-y-6 animate-pop">
       {/* 포트폴리오 요약 KPI 스트립 */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="pop-card-sm p-5">
+        <div className="soft-card p-5">
           <div className="text-xs font-bold text-slate-500">관리 중인 AX 과제</div>
           <div className="font-quiz-display mt-1 text-3xl text-slate-900">
             {items.length}
@@ -112,7 +112,7 @@ export const PortfolioBoard: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="pop-card-sm p-5">
+        <div className="soft-card p-5">
           <div className="text-xs font-bold text-slate-500">대상 업무 총 연간 투입시간</div>
           <div className="font-quiz-display mt-1 text-3xl text-slate-900">
             {Math.round(totalAnnualHours).toLocaleString('ko-KR')}
@@ -121,13 +121,13 @@ export const PortfolioBoard: React.FC<Props> = ({
           <div className="mt-1 text-[11px] font-bold text-slate-500">전사 기준선(Baseline) 합산</div>
         </div>
 
-        <div className="pop-card-sm bg-emerald-50 p-5">
+        <div className="soft-card-tinted bg-emerald-50/85 p-5">
           <div className="text-xs font-bold text-emerald-800">추진 과제 12개월 기대 순효과</div>
           <div className="font-quiz-display mt-1 text-3xl text-emerald-800">{formatKrw(activeGoSavings)}</div>
           <div className="mt-1 text-[11px] font-bold text-emerald-700">검수·교육·운영비 차감 후 순이익</div>
         </div>
 
-        <div className="pop-card-sm bg-indigo-50 p-5">
+        <div className="soft-card-tinted bg-indigo-50/85 p-5">
           <div className="text-xs font-bold text-indigo-800">PMO 반려·중단으로 아낀 예산</div>
           <div className="font-quiz-display mt-1 text-3xl text-indigo-950">{formatKrw(avoidedCost)}</div>
           <div className="mt-1 text-[11px] font-bold text-indigo-700">
@@ -167,7 +167,7 @@ export const PortfolioBoard: React.FC<Props> = ({
       {/* 2x2 매트릭스 + 우측 파일럿 Gate 판정 패널 */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* 좌측: 2x2 Impact vs Feasibility 매트릭스 */}
-        <section className="pop-card p-6 lg:col-span-6">
+        <section className="soft-card p-6 lg:col-span-6">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-extrabold text-slate-900">Impact × Feasibility 우선순위 매트릭스</h3>
@@ -282,7 +282,7 @@ export const PortfolioBoard: React.FC<Props> = ({
         </section>
 
         {/* 우측: 선택 과제의 파일럿 실측 KPI & SCALE / ITERATE / KILL 자동 판정기 */}
-        <section className="pop-card p-6 lg:col-span-6">
+        <section className="soft-card p-6 lg:col-span-6">
           {selected ? (
             <PilotGatePanel
               item={selected}

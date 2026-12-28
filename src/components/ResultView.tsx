@@ -257,7 +257,7 @@ export const ResultView: React.FC<Props> = ({
                 ? 'bg-amber-50 text-amber-700'
                 : 'bg-rose-50 text-rose-700'
           return (
-            <div key={axis.key} className="pop-card-sm p-4">
+            <div key={axis.key} className="soft-card p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-800">{axis.label}</span>
                 <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-extrabold ${badge}`}>
@@ -300,7 +300,7 @@ export const ResultView: React.FC<Props> = ({
       {activeTab === 'roi_gov' && (
         <div className="no-print grid gap-6 lg:grid-cols-12">
           {/* 좌측: 실시간 숨은 비용 ROI 시뮬레이터 */}
-          <div className="pop-card space-y-4 p-6 lg:col-span-7">
+          <div className="soft-card space-y-4 p-6 lg:col-span-7">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sliders className="h-4 w-4 text-orange-600" />
@@ -463,7 +463,7 @@ export const ResultView: React.FC<Props> = ({
 
           {/* 우측: 거버넌스 & 선택형 AI 심층 자문 */}
           <div className="space-y-5 lg:col-span-5">
-            <div className="pop-card p-6">
+            <div className="soft-card p-6">
               <h3 className="font-quiz-display text-xl text-slate-900">필수 거버넌스 · 통제선 체크리스트</h3>
               <p className="mt-1 text-xs text-slate-500">
                 도구 도입 전 반드시 문서로 합의해야 할 보안·승인·품질 기준입니다.
@@ -750,7 +750,7 @@ export const ResultView: React.FC<Props> = ({
       )}
 
       {/* 실서비스 품질 검증 피드백 바 */}
-      <section className="no-print pop-card-sm p-5">
+      <section className="no-print soft-card p-5">
         {feedbackSent ? (
           <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
             <CheckCircle2 className="h-4 w-4" />

@@ -165,6 +165,7 @@ export interface QuizQuestion {
 export interface QuickArchetype {
   id: QuickArchetypeId
   emoji: string
+  imagePath: string
   badge: string
   title: string
   subtitle: string
@@ -481,6 +482,7 @@ export const QUICK_ARCHETYPES: Record<QuickArchetypeId, QuickArchetype> = {
   STONE_AGE: {
     id: 'STONE_AGE',
     emoji: '🦴',
+    imagePath: '/characters/stone-age.jpg',
     badge: 'AX 불가 경고 · 데이터 정비 먼저',
     title: '엑셀 석기시대형',
     subtitle: 'AI보다 "최종_진짜최종_v3.xlsx" 원본 수집 구조 청소가 먼저인 조직',
@@ -518,6 +520,7 @@ export const QUICK_ARCHETYPES: Record<QuickArchetypeId, QuickArchetype> = {
   TALK_ONLY_ZERO_HIRE: {
     id: 'TALK_ONLY_ZERO_HIRE',
     emoji: '📢',
+    imagePath: '/characters/talk-only.jpg',
     badge: 'AX 위험 · 구호 과잉 / 투자 부족',
     title: '말만 AX · 채용 0명형',
     subtitle: '회의실·단톡방엔 AI 기사가 넘치는데, 전담 인력과 실질 권한 투자는 0인 조직',
@@ -555,6 +558,7 @@ export const QUICK_ARCHETYPES: Record<QuickArchetypeId, QuickArchetype> = {
   SILO_TEAM_LEAD: {
     id: 'SILO_TEAM_LEAD',
     emoji: '🧱',
+    imagePath: '/characters/silo-lead.jpg',
     badge: '조직 병목 경보 · 허리 막힘형',
     title: '팀장님 결사반대 · 사일로형',
     subtitle: '부서 데이터는 철벽 봉쇄, 중간관리자(팀장급)는 "우리 팀 바빠요" 하며 막아서는 조직',
@@ -592,6 +596,7 @@ export const QUICK_ARCHETYPES: Record<QuickArchetypeId, QuickArchetype> = {
   SOLO_SHADOW_AI: {
     id: 'SOLO_SHADOW_AI',
     emoji: '🥷',
+    imagePath: '/characters/solo-ai.jpg',
     badge: '거버넌스 경보 · 각자도생형',
     title: '개인기 폭주 · 몰래 챗GPT형',
     subtitle: '에이스 실무자들은 개인 폰·개인 카드로 몰래 쓰는데, 회사의 공식 도구·보안선은 0인 조직',
@@ -629,6 +634,7 @@ export const QUICK_ARCHETYPES: Record<QuickArchetypeId, QuickArchetype> = {
   ALMOST_READY: {
     id: 'ALMOST_READY',
     emoji: '⚡',
+    imagePath: '/characters/almost-ready.jpg',
     badge: '조건부 GO · AX PMO 투입 적기',
     title: '판만 깔면 터질 "PMO 대기형"',
     subtitle: '원본 데이터·의지·인력 조건이 꽤 모였는데, 교통정리할 컨트롤타워만 비어 있는 조직',
@@ -666,6 +672,7 @@ export const QUICK_ARCHETYPES: Record<QuickArchetypeId, QuickArchetype> = {
   AX_READY: {
     id: 'AX_READY',
     emoji: '🚀',
+    imagePath: '/characters/ax-ready.jpg',
     badge: '상위 5% · 즉시 파일럿 GO',
     title: 'AX 즉시 출격형 (유니콘 조직)',
     subtitle: '원본 데이터 · 부서 협조 · 팀장 관심 · 인력 투자 · KPI 기준까지 다 갖춘 희귀종',

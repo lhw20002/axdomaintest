@@ -62,7 +62,7 @@ export const PmoOpsDashboard: React.FC = () => {
 
       {/* 실측 지표 카드 4종 */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="pop-card-sm p-5">
+        <div className="soft-card p-5">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
             <span>테스트 · 정밀 ROI 건수</span>
             <Database className="h-4 w-4 text-slate-400" />
@@ -79,7 +79,7 @@ export const PmoOpsDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="pop-card-sm bg-indigo-50 p-5">
+        <div className="soft-card-tinted bg-indigo-50/80 p-5">
           <div className="flex items-center justify-between text-xs font-bold text-indigo-800">
             <span>AI 반려 · 비AI 필터 비율</span>
             <Shield className="h-4 w-4 text-indigo-600" />
@@ -92,7 +92,7 @@ export const PmoOpsDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="pop-card-sm bg-emerald-50 p-5">
+        <div className="soft-card-tinted bg-emerald-50/80 p-5">
           <div className="flex items-center justify-between text-xs font-bold text-emerald-800">
             <span>현업 판정 동의율 (품질)</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -107,7 +107,7 @@ export const PmoOpsDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="pop-card-sm bg-orange-50 p-5">
+        <div className="soft-card-tinted bg-orange-50/80 p-5">
           <div className="flex items-center justify-between text-xs font-bold text-orange-800">
             <span>평균 12개월 순효과</span>
             <TrendingUp className="h-4 w-4 text-orange-600" />
@@ -123,7 +123,7 @@ export const PmoOpsDashboard: React.FC = () => {
 
       {/* 판정 분포 + PMO 의사결정 로그 */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <section className="pop-card p-6 lg:col-span-5">
+        <section className="soft-card p-6 lg:col-span-5">
           <h3 className="font-quiz-display text-xl text-slate-900">판정 분포 (실측)</h3>
           <div className="mt-4 space-y-3">
             {([
@@ -142,7 +142,7 @@ export const PmoOpsDashboard: React.FC = () => {
                       {cnt}건 ({pct}%)
                     </span>
                   </div>
-                  <div className="mt-1.5 h-3 w-full overflow-hidden rounded-full border border-slate-900 bg-slate-100">
+                  <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                     <div className={`h-full rounded-full ${row.color}`} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
@@ -170,7 +170,7 @@ export const PmoOpsDashboard: React.FC = () => {
           )}
         </section>
 
-        <section className="pop-card p-6 lg:col-span-7">
+        <section className="soft-card p-6 lg:col-span-7">
           <h3 className="font-quiz-display text-xl text-slate-900">
             공개 PMO 의사결정 로그 (개선 · 삭제 기록)
           </h3>
@@ -189,7 +189,7 @@ export const PmoOpsDashboard: React.FC = () => {
                       ? 'bg-indigo-200 text-slate-900'
                       : 'bg-amber-300 text-slate-900'
               return (
-                <div key={idx} className="rounded-2xl border-2 border-slate-900 bg-amber-50/40 p-4">
+                <div key={idx} className="rounded-2xl border border-amber-200/90 bg-amber-50/40 p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`rounded-full border border-slate-900 px-2.5 py-0.5 text-[10px] font-black ${badge}`}>
                       {entry.type}

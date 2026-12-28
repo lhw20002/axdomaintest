@@ -123,7 +123,7 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           {/* 섹션 1: 업무 정의 & As-Is 규모 */}
-          <section className="pop-card p-6">
+          <section className="soft-card p-6">
             <div className="flex items-center gap-2.5 border-b-2 border-dashed border-slate-200 pb-4">
               <span className="font-quiz-display flex h-8 w-8 items-center justify-center rounded-xl border-2 border-slate-900 bg-amber-300 text-base text-slate-900">
                 1
@@ -265,7 +265,7 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
           </section>
 
           {/* 섹션 2: Anti-Hype (AI 적합성) & 데이터 준비도 */}
-          <section className="pop-card p-6">
+          <section className="soft-card p-6">
             <div className="flex items-center gap-2.5 border-b-2 border-dashed border-slate-200 pb-4">
               <span className="font-quiz-display flex h-8 w-8 items-center justify-center rounded-xl border-2 border-slate-900 bg-amber-300 text-base text-slate-900">
                 2
@@ -399,7 +399,7 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
           </section>
 
           {/* 섹션 3: 거버넌스·리스크 & 현업 수용성 */}
-          <section className="pop-card p-6">
+          <section className="soft-card p-6">
             <div className="flex items-center gap-2.5 border-b-2 border-dashed border-slate-200 pb-4">
               <span className="font-quiz-display flex h-8 w-8 items-center justify-center rounded-xl border-2 border-slate-900 bg-amber-300 text-base text-slate-900">
                 3
@@ -626,7 +626,7 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
             </div>
 
             {/* 사전 경보 배지 */}
-            <div className="pop-card-sm p-4 text-xs font-bold text-slate-700">
+            <div className="soft-card p-4 text-xs font-bold text-slate-700">
               <div className="font-bold text-slate-900">AX Gate 판정 원칙 (Zero-Hype)</div>
               <ul className="mt-2.5 space-y-2">
                 <li className="flex items-start gap-2">

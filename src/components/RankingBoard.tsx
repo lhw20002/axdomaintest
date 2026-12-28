@@ -97,7 +97,7 @@ export const RankingBoard: React.FC<Props> = ({ highlightCompanyHash, onStartDia
 
       {/* 초기 예시 정직 안내 */}
       {!hasRealEntries && (
-        <div className="pop-card-sm bg-white p-4 text-xs font-bold leading-relaxed text-slate-700">
+        <div className="soft-card p-4 text-xs font-bold leading-relaxed text-slate-700">
           💡 <b className="text-orange-600">초기 미리보기 안내:</b> 아직 참여 기업이 쌓이기 전이라 화면 구조를 보여 드리는 <b>[예시]</b>입니다. 지금 회사명을 골라 1분 진단을 마치면 <b>실제 마스킹 랭킹</b>으로 바로 바뀝니다!
         </div>
       )}
@@ -144,8 +144,9 @@ export const RankingBoard: React.FC<Props> = ({ highlightCompanyHash, onStartDia
               : idx === 0
                 ? 'bg-amber-50'
                 : 'bg-white'
+            const cardStyle = idx === 0 || isMine ? 'pop-card-sm' : 'soft-card'
             return (
-              <div key={item.companyHash + idx} className={`pop-card-sm p-5 ${bgTone}`}>
+              <div key={item.companyHash + idx} className={`${cardStyle} p-5 ${bgTone}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-quiz-display text-lg text-slate-900">{medal}</span>
                   <div className="flex items-center gap-1">
@@ -191,8 +192,13 @@ export const RankingBoard: React.FC<Props> = ({ highlightCompanyHash, onStartDia
                 </div>
 
                 {arch && (
-                  <div className="mt-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-800">
-                    {arch.emoji} {arch.title}
+                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-extrabold text-slate-800">
+                    <img
+                      src={arch.imagePath}
+                      alt={arch.title}
+                      className="h-8 w-8 shrink-0 rounded-lg border border-slate-900/15 object-cover"
+                    />
+                    <span className="truncate">{arch.title}</span>
                   </div>
                 )}
               </div>
@@ -202,8 +208,8 @@ export const RankingBoard: React.FC<Props> = ({ highlightCompanyHash, onStartDia
       )}
 
       {/* 전체 순위표 */}
-      <section className="pop-card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-900 bg-slate-50 px-5 py-3.5">
+      <section className="soft-card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-5 py-3.5">
           <div className="flex items-center gap-2 text-sm font-black text-slate-900">
             <Award className="h-4 w-4 text-orange-500" />
             {filter === 'all' ? '전체 AX 가능성 순위' : `${COMPANY_TIER_META[filter].label} 순위`}
@@ -258,7 +264,18 @@ export const RankingBoard: React.FC<Props> = ({ highlightCompanyHash, onStartDia
                       {item.industry} · <span className="text-slate-400">{item.region}</span>
                     </td>
                     <td className="px-4 py-3.5 font-extrabold text-slate-800">
-                      {arch ? `${arch.emoji} ${arch.title}` : item.topArchetypeId}
+                      {arch ? (
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={arch.imagePath}
+                            alt={arch.title}
+                            className="h-7 w-7 shrink-0 rounded-lg border border-slate-900/15 object-cover"
+                          />
+                          <span>{arch.title}</span>
+                        </div>
+                      ) : (
+                        item.topArchetypeId
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-right font-bold text-slate-500">{item.participants}명</td>
                     <td className="px-5 py-3.5 text-right">

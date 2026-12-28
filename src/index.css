@@ -10,8 +10,16 @@
 
 @font-face {
   font-family: 'NanumSquareRound';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_two@1.0/NanumSquareRound.woff') format('woff');
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_two@1.0/NanumSquareRoundB.woff') format('woff');
   font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'NanumSquareRound';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_two@1.0/NanumSquareRoundEB.woff') format('woff');
+  font-weight: 800 900;
   font-style: normal;
   font-display: swap;
 }
@@ -64,6 +72,20 @@
   box-shadow: 0 4px 0 0 #0f172a;
 }
 
+/* 정보 밀도가 높은 리포트·PMO·ROI 내부 카드용 소프트 레이어 (강약 조절) */
+.soft-card {
+  border-radius: 1.25rem;
+  border: 1.5px solid rgba(15, 23, 42, 0.14);
+  background-color: #ffffff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+}
+
+.soft-card-tinted {
+  border-radius: 1.25rem;
+  border: 1.5px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
 .pop-btn {
   border: 2px solid #0f172a;
   box-shadow: 0 4px 0 0 #0f172a;
@@ -83,6 +105,21 @@
 @keyframes popIn {
   0% { opacity: 0; transform: translateY(10px) scale(0.98); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes marqueeScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 24s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
 }
 
 .animate-float {

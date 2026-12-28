@@ -74,7 +74,7 @@ export const AxReportView: React.FC<Props> = ({ onStartQuiz, onStartDeepRoi }) =
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {REPORT_2026_STATS.map((st) => (
-            <article key={st.id} className={`pop-card-sm flex flex-col justify-between p-5 ${STAT_TONE[st.tone]}`}>
+            <article key={st.id} className={`soft-card-tinted flex flex-col justify-between p-5 ${STAT_TONE[st.tone]}`}>
               <div>
                 <div className="flex items-center justify-between text-[11px] font-black opacity-75">
                   <span>{st.org}</span>
@@ -130,7 +130,7 @@ export const AxReportView: React.FC<Props> = ({ onStartQuiz, onStartDeepRoi }) =
 
         <div className="grid gap-4 md:grid-cols-2">
           {visibleCases.map((c) => (
-            <article key={c.id} className="pop-card-sm flex flex-col justify-between p-5">
+            <article key={c.id} className="soft-card flex flex-col justify-between p-5 transition hover:border-slate-900/30">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
@@ -155,7 +155,7 @@ export const AxReportView: React.FC<Props> = ({ onStartQuiz, onStartDeepRoi }) =
                 <h3 className="font-quiz-display mt-3 text-2xl text-slate-900">{c.company}</h3>
                 <p className="mt-1 text-xs font-bold leading-relaxed text-slate-600">{c.whatChanged}</p>
 
-                <div className="mt-3 rounded-2xl border-2 border-slate-900 bg-amber-50 px-3.5 py-2.5 text-sm font-black text-slate-900">
+                <div className="mt-3 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3.5 py-2.5 text-sm font-black text-slate-900">
                   📈 {c.resultHighlight}
                 </div>
 
@@ -181,7 +181,7 @@ export const AxReportView: React.FC<Props> = ({ onStartQuiz, onStartDeepRoi }) =
       </section>
 
       {/* 섹션 3: 왜 우리 진단기가 이 4대 병목을 묻는가 */}
-      <section className="pop-card p-6 sm:p-7">
+      <section className="soft-card p-6 sm:p-7">
         <h2 className="font-quiz-display text-2xl text-slate-900">
           03. 2026 실사례가 증명한 AX 4대 병목 ↔ 진단기 설계 근거
         </h2>
@@ -191,13 +191,13 @@ export const AxReportView: React.FC<Props> = ({ onStartQuiz, onStartDeepRoi }) =
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {REPORT_BOTTLENECK_MAP.map((b) => (
-            <div key={b.title} className="rounded-2xl border-2 border-slate-900 bg-amber-50/50 p-4">
+            <div key={b.title} className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
               <div className="flex items-center gap-2 text-base font-black text-slate-900">
                 <span className="text-xl">{b.emoji}</span>
                 {b.title}
               </div>
               <p className="mt-1.5 text-xs font-bold leading-relaxed text-slate-700">{b.evidence}</p>
-              <div className="mt-2 inline-block rounded-full border border-slate-900 bg-white px-2.5 py-0.5 text-[10px] font-black text-orange-700">
+              <div className="mt-2 inline-block rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-[10px] font-black text-orange-700">
                 연결 문항: {b.quizLink}
               </div>
             </div>

@@ -72,7 +72,7 @@ function getSizeLabel(sizeId: CompanySizeId): string {
   return COMPANY_SIZE_OPTIONS.find((s) => s.id === sizeId)?.label ?? '100명 이하'
 }
 
-function downloadShareCardPng(res: QuickQuizResult, hideCompanyName: boolean) {
+async function downloadShareCardPng(res: QuickQuizResult, hideCompanyName: boolean) {
   const canvas = document.createElement('canvas')
   canvas.width = 1080
   canvas.height = 1080
@@ -81,6 +81,15 @@ function downloadShareCardPng(res: QuickQuizResult, hideCompanyName: boolean) {
 
   const { archetype, score, grade, companySize, radar, company } = res
   const showName = Boolean(company && !hideCompanyName)
+
+  // 캐릭터 이미지 로드 시도
+  const charImg = await new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = archetype.imagePath
+  })
 
   // 파스텔/비비드 심리테스트 카드 스타일 배경
   ctx.fillStyle = archetype.theme.cardHexBg
@@ -116,17 +125,53 @@ function downloadShareCardPng(res: QuickQuizResult, hideCompanyName: boolean) {
   ctx.font = '400 62px "Jua", sans-serif'
   ctx.fillText(`${score}% ${grade}`, 762, 202)
 
-  // 메인 캐릭터 이모지 & 유형명
-  ctx.font = '800 104px "Segoe UI Emoji", sans-serif'
-  ctx.fillText(archetype.emoji, 88, 290)
+  // 메인 캐릭터 일러스트(둥근 스티커 프레임) & 유형명
+  if (charImg) {
+    const cx = 88
+    const cy = 198
+    const size = 240
+    const r = 34
+    ctx.save()
+    ctx.beginPath()
+    ctx.moveTo(cx + r, cy)
+    ctx.arcTo(cx + size, cy, cx + size, cy + size, r)
+    ctx.arcTo(cx + size, cy + size, cx, cy + size, r)
+    ctx.arcTo(cx, cy + size, cx, cy, r)
+    ctx.arcTo(cx, cy, cx + size, cy, r)
+    ctx.closePath()
+    ctx.clip()
+    ctx.drawImage(charImg, cx, cy, size, size)
+    ctx.restore()
+    ctx.strokeStyle = '#ffffff'
+    ctx.lineWidth = 6
+    ctx.beginPath()
+    ctx.moveTo(cx + r, cy)
+    ctx.arcTo(cx + size, cy, cx + size, cy + size, r)
+    ctx.arcTo(cx + size, cy + size, cx, cy + size, r)
+    ctx.arcTo(cx, cy + size, cx, cy, r)
+    ctx.arcTo(cx, cy, cx + size, cy, r)
+    ctx.closePath()
+    ctx.stroke()
 
-  ctx.fillStyle = '#ffffff'
-  ctx.font = '400 64px "Jua", sans-serif'
-  wrapCanvasText(ctx, archetype.title, 88, 376, 860, 72)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '400 58px "Jua", sans-serif'
+    wrapCanvasText(ctx, archetype.title, 360, 290, 620, 68)
 
-  ctx.fillStyle = archetype.theme.cardHexAccent
-  ctx.font = '700 26px "NanumSquareRound", sans-serif'
-  wrapCanvasText(ctx, archetype.subtitle, 88, 452, 900, 38)
+    ctx.fillStyle = archetype.theme.cardHexAccent
+    ctx.font = '700 24px "NanumSquareRound", sans-serif'
+    wrapCanvasText(ctx, archetype.subtitle, 360, 390, 620, 34)
+  } else {
+    ctx.font = '800 104px "Segoe UI Emoji", sans-serif'
+    ctx.fillText(archetype.emoji, 88, 290)
+
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '400 64px "Jua", sans-serif'
+    wrapCanvasText(ctx, archetype.title, 88, 376, 860, 72)
+
+    ctx.fillStyle = archetype.theme.cardHexAccent
+    ctx.font = '700 26px "NanumSquareRound", sans-serif'
+    wrapCanvasText(ctx, archetype.subtitle, 88, 452, 900, 38)
+  }
 
   // 뼈폭격 말풍선
   ctx.fillStyle = 'rgba(255,255,255,0.12)'
@@ -397,17 +442,29 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             </span>
           </div>
 
-          {/* 둥둥 떠다니는 캐릭터 이모지 비주얼 */}
-          <div className="mt-6 flex items-center justify-center gap-3">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-slate-900 bg-indigo-100 text-3xl -rotate-6">
-              🦴
-            </span>
-            <span className="animate-float flex h-20 w-20 items-center justify-center rounded-3xl border-2 border-slate-900 bg-orange-400 text-5xl shadow-[0_6px_0_0_#0f172a]">
-              🤖
-            </span>
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-slate-900 bg-rose-100 text-3xl rotate-6">
-              🧱
-            </span>
+          {/* 커스텀 팝 스티커 캐릭터 3종 비주얼 */}
+          <div className="mt-5 flex items-end justify-center gap-3">
+            <div className="h-[74px] w-[74px] -rotate-6 overflow-hidden rounded-2xl border-2 border-slate-900 bg-[#F5EFE6] shadow-[0_4px_0_0_#0f172a]">
+              <img
+                src="/characters/stone-age.jpg"
+                alt="엑셀 석기시대형"
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="animate-float h-[108px] w-[108px] overflow-hidden rounded-3xl border-2 border-slate-900 bg-[#D1FAE5] shadow-[0_6px_0_0_#0f172a]">
+              <img
+                src="/characters/ax-ready.jpg"
+                alt="AX 즉시 출격형"
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="h-[74px] w-[74px] rotate-6 overflow-hidden rounded-2xl border-2 border-slate-900 bg-[#FFEDD5] shadow-[0_4px_0_0_#0f172a]">
+              <img
+                src="/characters/silo-lead.jpg"
+                alt="팀장님 결사반대형"
+                className="h-full w-full object-cover"
+              />
+            </div>
           </div>
 
           {/* 메인 타이틀 */}
@@ -584,35 +641,48 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             익명으로 바로 테스트 시작하기 👉
           </button>
 
-          {/* 6가지 유형 미리보기 스티커 */}
-          <div className="mt-6 flex flex-wrap justify-center gap-1.5">
-            {[
-              '🦴 엑셀 석기시대',
-              '📢 말만 AX·채용 0명',
-              '🧱 팀장님 결사반대',
-              '🥷 몰래 챗GPT',
-              '⚡ PMO 대기형',
-              '🚀 상위 5% 출격형',
-            ].map((chip) => (
-              <span
-                key={chip}
-                className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600"
-              >
-                {chip}
-              </span>
-            ))}
-          </div>
-
           {/* 랭킹 구경 버튼 */}
-          <div className="mt-5 border-t border-dashed border-slate-200 pt-4 text-center">
+          <div className="mt-4 text-center">
             <button
               type="button"
               onClick={() => onGoRanking(null)}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-600 hover:text-orange-600"
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-600 transition hover:text-orange-600"
             >
               <Trophy className="h-3.5 w-3.5 text-orange-500" />
               **전자 · **제약 AX 가능성 랭킹 구경하기 →
             </button>
+          </div>
+        </div>
+
+        {/* 카드 바깥 6가지 유형 자동 흐르는 스티커 띠 (Marquee) */}
+        <div className="mt-5 overflow-hidden rounded-2xl border border-slate-900/15 bg-white/85 py-2.5 shadow-sm backdrop-blur-sm">
+          <div className="marquee-track gap-2.5 px-2">
+            {[
+              { img: '/characters/stone-age.jpg', label: '엑셀 석기시대' },
+              { img: '/characters/talk-only.jpg', label: '말만 AX·채용 0명' },
+              { img: '/characters/silo-lead.jpg', label: '팀장님 결사반대' },
+              { img: '/characters/solo-ai.jpg', label: '몰래 챗GPT' },
+              { img: '/characters/almost-ready.jpg', label: 'PMO 대기형' },
+              { img: '/characters/ax-ready.jpg', label: '상위 5% 출격형' },
+              { img: '/characters/stone-age.jpg', label: '엑셀 석기시대' },
+              { img: '/characters/talk-only.jpg', label: '말만 AX·채용 0명' },
+              { img: '/characters/silo-lead.jpg', label: '팀장님 결사반대' },
+              { img: '/characters/solo-ai.jpg', label: '몰래 챗GPT' },
+              { img: '/characters/almost-ready.jpg', label: 'PMO 대기형' },
+              { img: '/characters/ax-ready.jpg', label: '상위 5% 출격형' },
+            ].map((item, idx) => (
+              <span
+                key={`${item.label}-${idx}`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-amber-50/70 py-1 pr-3 pl-1 text-[11px] font-extrabold text-slate-700"
+              >
+                <img
+                  src={item.img}
+                  alt={item.label}
+                  className="h-6 w-6 rounded-full border border-slate-900/20 object-cover"
+                />
+                {item.label}
+              </span>
+            ))}
           </div>
         </div>
       </div>
@@ -775,9 +845,13 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             </div>
           )}
 
-          {/* 거대 캐릭터 이모지 */}
-          <div className="mx-auto mt-5 flex h-28 w-28 items-center justify-center rounded-3xl border-2 border-slate-900 bg-white text-6xl shadow-[0_6px_0_0_#0f172a]">
-            {archetype.emoji}
+          {/* 커스텀 결과 캐릭터 일러스트 */}
+          <div className="mx-auto mt-5 h-44 w-44 overflow-hidden rounded-[28px] border-2 border-slate-900 bg-white shadow-[0_7px_0_0_#0f172a]">
+            <img
+              src={archetype.imagePath}
+              alt={archetype.title}
+              className="h-full w-full object-cover"
+            />
           </div>
 
           <h2 className="font-quiz-display mt-5 text-4xl text-slate-900">
