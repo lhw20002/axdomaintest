@@ -33,6 +33,7 @@ import {
   searchCompanies,
   SelectedCompanyInfo,
 } from '../data/companies'
+import { trackFunnelEvent } from '../lib/storage'
 import { IndustryType } from '../types'
 
 interface Props {
@@ -350,6 +351,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
     setCustomDraftOpen(false)
     setStepIndex(1)
     setPhase('quiz')
+    trackFunnelEvent('quiz_start', `company:${resolvedTier}`)
   }
 
   const startWithCustomCompany = () => {
@@ -371,6 +373,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
     setCustomDraftOpen(false)
     setStepIndex(1)
     setPhase('quiz')
+    trackFunnelEvent('quiz_start', `custom:${customTier}`)
   }
 
   const startAnonymous = () => {
@@ -381,6 +384,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
     setAnswers({})
     setStepIndex(0)
     setPhase('quiz')
+    trackFunnelEvent('quiz_start', 'anonymous')
   }
 
   const handlePickSize = (sizeId: CompanySizeId) => {
@@ -406,6 +410,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
       )
       setQuizResult(evaluated)
       onComplete(evaluated)
+      trackFunnelEvent('quiz_complete', `${evaluated.tier}:${evaluated.archetype.id}`)
       setPhase('loading')
     }
   }
@@ -419,6 +424,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
 
   const handleCopyShare = async () => {
     if (!quizResult) return
+    trackFunnelEvent('share_copy', quizResult.archetype.id)
     try {
       await navigator.clipboard.writeText(buildQuizShareText(quizResult, hideCompanyOnShare))
       setCopied(true)
@@ -977,7 +983,10 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
               </button>
               <button
                 type="button"
-                onClick={() => downloadShareCardPng(quizResult, hideCompanyOnShare)}
+                onClick={() => {
+                  trackFunnelEvent('share_png', quizResult.archetype.id)
+                  downloadShareCardPng(quizResult, hideCompanyOnShare)
+                }}
                 className="flex items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-900 bg-white py-3 text-xs font-black text-slate-900 shadow-[0_4px_0_0_#0f172a] transition hover:bg-slate-50 active:translate-y-0.5 active:shadow-none"
               >
                 <Download className="h-4 w-4" />

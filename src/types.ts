@@ -159,6 +159,29 @@ export interface PortfolioItem {
   tracking: PilotTracking
 }
 
+export type FunnelEventName =
+  | 'page_view'
+  | 'quiz_start'
+  | 'quiz_complete'
+  | 'share_copy'
+  | 'share_png'
+  | 'deep_roi_click'
+  | 'ranking_view'
+  | 'report_view'
+
+export interface FunnelStats {
+  uniqueVisitors: number
+  pageViews: number
+  quizStarts: number
+  quizCompletes: number
+  shareClicks: number
+  deepRoiClicks: number
+  rankingViews: number
+  reportViews: number
+  mobilePct: number
+  sources: { source: string; sessions: number }[]
+}
+
 export interface TelemetryStats {
   mode: 'live' | 'local'
   totalAssessments: number
@@ -171,6 +194,7 @@ export interface TelemetryStats {
   agreementRatePct: number | null
   avgUsefulScore: number | null
   topIndustries: { industry: string; count: number }[]
+  funnel?: FunnelStats
   recentUpdatedAt: string
 }
 

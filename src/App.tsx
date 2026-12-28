@@ -13,10 +13,12 @@ import { DEFAULT_INPUT, SCENARIO_PRESETS } from './data/presets'
 import { QuickQuizResult } from './data/quickQuiz'
 import { evaluateAssessment } from './engine/evaluator'
 import {
+  detectTrafficSource,
   loadPortfolio,
   recordAssessmentTelemetry,
   recordQuickQuizTelemetry,
   savePortfolio,
+  trackFunnelEvent,
 } from './lib/storage'
 import { QuickAxQuiz } from './components/QuickAxQuiz'
 import { RankingBoard } from './components/RankingBoard'
@@ -39,10 +41,16 @@ export function App() {
     savePortfolio(portfolio)
   }, [portfolio])
 
-  const getUrlSource = (): string => {
-    const utm = new URLSearchParams(window.location.search).get('utm_source')
-    return utm || 'direct'
-  }
+  useEffect(() => {
+    trackFunnelEvent('page_view')
+  }, [])
+
+  useEffect(() => {
+    if (mainTab === 'ranking') trackFunnelEvent('ranking_view')
+    if (mainTab === 'report') trackFunnelEvent('report_view')
+  }, [mainTab])
+
+  const getUrlSource = (): string => detectTrafficSource()
 
   const handleQuickQuizComplete = (quizResult: QuickQuizResult) => {
     setHighlightCompanyHash(quizResult.companyHash)
@@ -61,6 +69,7 @@ export function App() {
   }
 
   const handleJumpToDeepRoi = (presetId: string, industry?: IndustryType) => {
+    trackFunnelEvent('deep_roi_click', presetId)
     const found = SCENARIO_PRESETS.find((p) => p.id === presetId)
     if (found) {
       setInput({ ...found.input, ...(industry ? { industry } : {}) })

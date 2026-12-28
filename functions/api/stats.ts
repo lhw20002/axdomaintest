@@ -68,6 +68,75 @@ export const onRequestGet = async (context: { env: Env }) => {
       }
     }
 
+    let funnel = {
+      uniqueVisitors: 0,
+      pageViews: 0,
+      quizStarts: 0,
+      quizCompletes: 0,
+      shareClicks: 0,
+      deepRoiClicks: 0,
+      rankingViews: 0,
+      reportViews: 0,
+      mobilePct: 0,
+      sources: [] as { source: string; sessions: number }[],
+    }
+    try {
+      const evRows = await context.env.DB.prepare(
+        `SELECT event_name, COUNT(*) AS total_cnt, COUNT(DISTINCT session_id) AS uniq_cnt
+         FROM funnel_events
+         GROUP BY event_name`
+      ).all()
+
+      const uniqMap = new Map<string, number>()
+      const totalMap = new Map<string, number>()
+      for (const r of evRows.results || []) {
+        uniqMap.set(String(r.event_name), Number(r.uniq_cnt || 0))
+        totalMap.set(String(r.event_name), Number(r.total_cnt || 0))
+      }
+
+      const shareSessions = await context.env.DB.prepare(
+        `SELECT COUNT(DISTINCT session_id) AS cnt
+         FROM funnel_events
+         WHERE event_name IN ('share_copy', 'share_png')`
+      ).first()
+
+      const totalSessionsRow = await context.env.DB.prepare(
+        `SELECT
+          COUNT(DISTINCT session_id) AS total_s,
+          COUNT(DISTINCT CASE WHEN device = 'mobile' THEN session_id END) AS mobile_s
+         FROM funnel_events`
+      ).first()
+
+      const srcRows = await context.env.DB.prepare(
+        `SELECT source, COUNT(DISTINCT session_id) AS sessions
+         FROM funnel_events
+         GROUP BY source
+         ORDER BY sessions DESC
+         LIMIT 6`
+      ).all()
+
+      const totalS = Number(totalSessionsRow?.total_s || 0)
+      const mobileS = Number(totalSessionsRow?.mobile_s || 0)
+
+      funnel = {
+        uniqueVisitors: totalS,
+        pageViews: totalMap.get('page_view') ?? 0,
+        quizStarts: uniqMap.get('quiz_start') ?? 0,
+        quizCompletes: uniqMap.get('quiz_complete') ?? 0,
+        shareClicks: Number(shareSessions?.cnt || 0),
+        deepRoiClicks: uniqMap.get('deep_roi_click') ?? 0,
+        rankingViews: uniqMap.get('ranking_view') ?? 0,
+        reportViews: uniqMap.get('report_view') ?? 0,
+        mobilePct: totalS > 0 ? Math.round((mobileS / totalS) * 100) : 0,
+        sources: (srcRows.results || []).map((r) => ({
+          source: String(r.source || 'direct'),
+          sessions: Number(r.sessions || 0),
+        })),
+      }
+    } catch {
+      // funnel_events 테이블 미생성 환경 대응
+    }
+
     const fbCount = Number(fbSummary?.cnt || 0)
     return Response.json({
       mode: 'live',
@@ -84,6 +153,7 @@ export const onRequestGet = async (context: { env: Env }) => {
         industry: String(r.industry),
         count: Number(r.cnt || 0),
       })),
+      funnel,
       recentUpdatedAt: new Date().toISOString(),
     })
   } catch (err) {

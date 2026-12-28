@@ -70,3 +70,18 @@ CREATE TABLE IF NOT EXISTS companies (
 
 CREATE INDEX IF NOT EXISTS idx_companies_norm ON companies(name_norm);
 CREATE INDEX IF NOT EXISTS idx_companies_emp ON companies(employee_count DESC);
+
+-- 익명 유입·전환 퍼널 이벤트 (쿠키/개인정보 없음, 세션별 방문→시작→완료→공유 전환율 측정)
+CREATE TABLE IF NOT EXISTS funnel_events (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  session_id TEXT NOT NULL,
+  event_name TEXT NOT NULL, -- page_view | quiz_start | quiz_complete | share_copy | share_png | deep_roi_click | ranking_view | report_view
+  source TEXT DEFAULT 'direct',
+  device TEXT DEFAULT 'desktop',
+  meta TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_funnel_event ON funnel_events(event_name);
+CREATE INDEX IF NOT EXISTS idx_funnel_session ON funnel_events(session_id);
+CREATE INDEX IF NOT EXISTS idx_funnel_source ON funnel_events(source);

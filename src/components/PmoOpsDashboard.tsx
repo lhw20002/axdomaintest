@@ -60,6 +60,94 @@ export const PmoOpsDashboard: React.FC = () => {
         </div>
       </section>
 
+      {/* 실시간 유입 · 전환 퍼널 애널리틱스 (방문 → 시작 → 완료 → 공유 → ROI) */}
+      {stats?.funnel && (
+        <section className="soft-card p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-quiz-display text-xl text-slate-900">
+                실시간 유입 · 전환 퍼널 (자체 D1 애널리틱스) 📈
+              </h3>
+              <p className="mt-0.5 text-xs font-bold text-slate-500">
+                쿠키·개인정보 없이 익명 세션 기준으로 방문→시작→완료→공유 전환율을 실측합니다.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-black">
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">
+                순방문자(UV) {stats.funnel.uniqueVisitors}명 · PV {stats.funnel.pageViews}회
+              </span>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">
+                모바일 {stats.funnel.mobilePct}% / PC {100 - stats.funnel.mobilePct}%
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-5">
+            {(() => {
+              const uv = Math.max(stats.funnel.uniqueVisitors, 1)
+              const steps = [
+                { label: '1. 페이지 방문', val: stats.funnel.uniqueVisitors, pct: 100, tone: 'bg-slate-900' },
+                {
+                  label: '2. 테스트 시작',
+                  val: stats.funnel.quizStarts,
+                  pct: Math.round((stats.funnel.quizStarts / uv) * 100),
+                  tone: 'bg-orange-500',
+                },
+                {
+                  label: '3. 진단 완료',
+                  val: stats.funnel.quizCompletes,
+                  pct: Math.round((stats.funnel.quizCompletes / uv) * 100),
+                  tone: 'bg-emerald-500',
+                },
+                {
+                  label: '4. 결과 공유/저장',
+                  val: stats.funnel.shareClicks,
+                  pct: Math.round((stats.funnel.shareClicks / uv) * 100),
+                  tone: 'bg-amber-500',
+                },
+                {
+                  label: '5. 정밀 ROI 이동',
+                  val: stats.funnel.deepRoiClicks,
+                  pct: Math.round((stats.funnel.deepRoiClicks / uv) * 100),
+                  tone: 'bg-indigo-500',
+                },
+              ]
+              return steps.map((st) => (
+                <div key={st.label} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+                  <div className="text-[11px] font-bold text-slate-500">{st.label}</div>
+                  <div className="mt-1 flex items-baseline justify-between">
+                    <span className="font-quiz-display text-2xl text-slate-900">{st.val}</span>
+                    <span className="text-xs font-black text-slate-600">
+                      {stats.funnel!.uniqueVisitors > 0 ? `${st.pct}%` : '-'}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className={`h-full rounded-full ${st.tone}`}
+                      style={{ width: `${stats.funnel!.uniqueVisitors > 0 ? Math.min(100, st.pct) : 0}%` }}
+                    />
+                  </div>
+                </div>
+              ))
+            })()}
+          </div>
+
+          {stats.funnel.sources.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-slate-200 pt-3 text-[11px] font-bold text-slate-600">
+              <span className="font-black text-slate-800">유입 채널:</span>
+              {stats.funnel.sources.map((s) => (
+                <span key={s.source} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5">
+                  {s.source} <b>{s.sessions}명</b>
+                </span>
+              ))}
+              <span className="ml-auto text-slate-400">
+                랭킹 조회 {stats.funnel.rankingViews}명 · 리포트 조회 {stats.funnel.reportViews}명
+              </span>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* 실측 지표 카드 4종 */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="soft-card p-5">

@@ -1,6 +1,8 @@
 import {
   DecisionLogEntry,
   EvaluationResult,
+  FunnelEventName,
+  FunnelStats,
   PortfolioItem,
   TelemetryStats,
   VerdictCode,
@@ -13,6 +15,87 @@ const PORTFOLIO_KEY = 'ax_gate_portfolio_v1'
 const LOCAL_TELEMETRY_KEY = 'ax_gate_local_telemetry_v1'
 const LOCAL_FEEDBACK_KEY = 'ax_gate_local_feedback_v1'
 const LOCAL_QUIZ_KEY = 'ax_gate_local_quiz_v1'
+const LOCAL_FUNNEL_KEY = 'ax_gate_local_funnel_v1'
+const SESSION_ID_KEY = 'ax_gate_session_id_v1'
+
+interface LocalFunnelEvent {
+  sessionId: string
+  eventName: FunnelEventName
+  source: string
+  device: 'mobile' | 'desktop'
+  createdAt: string
+}
+
+function getAnonymousSessionId(): string {
+  try {
+    let sid = sessionStorage.getItem(SESSION_ID_KEY)
+    if (!sid) {
+      sid = `s_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+      sessionStorage.setItem(SESSION_ID_KEY, sid)
+    }
+    return sid
+  } catch {
+    return `s_${Date.now().toString(36)}`
+  }
+}
+
+export function detectTrafficSource(): string {
+  try {
+    const utm = new URLSearchParams(window.location.search).get('utm_source')
+    if (utm) return utm.toLowerCase().slice(0, 40)
+    const ref = (document.referrer || '').toLowerCase()
+    if (ref.includes('linkedin')) return 'linkedin'
+    if (ref.includes('kakao') || ref.includes('kakaotalk')) return 'kakao'
+    if (ref.includes('naver')) return 'naver'
+    if (ref.includes('google')) return 'google'
+    if (ref.includes('threads') || ref.includes('instagram')) return 'social'
+    if (ref && !ref.includes(window.location.hostname)) return 'referral'
+  } catch {
+    // ignore
+  }
+  return 'direct'
+}
+
+export function trackFunnelEvent(eventName: FunnelEventName, meta?: string): void {
+  const sessionId = getAnonymousSessionId()
+  const source = detectTrafficSource()
+  const device: 'mobile' | 'desktop' =
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop'
+
+  // 1) 로컬 백업
+  try {
+    const raw = localStorage.getItem(LOCAL_FUNNEL_KEY)
+    const list: LocalFunnelEvent[] = raw ? JSON.parse(raw) : []
+    list.unshift({
+      sessionId,
+      eventName,
+      source,
+      device,
+      createdAt: new Date().toISOString(),
+    })
+    localStorage.setItem(LOCAL_FUNNEL_KEY, JSON.stringify(list.slice(0, 500)))
+  } catch {
+    // ignore
+  }
+
+  // 2) 실서버 D1 전송 (비동기 keepalive)
+  try {
+    const payload = JSON.stringify({ sessionId, eventName, source, device, meta })
+    if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
+      const blob = new Blob([payload], { type: 'application/json' })
+      navigator.sendBeacon('/api/events', blob)
+    } else {
+      fetch('/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {})
+    }
+  } catch {
+    // ignore
+  }
+}
 
 interface LocalQuizEvent {
   id: string
@@ -386,14 +469,53 @@ export async function fetchTelemetryStats(): Promise<TelemetryStats> {
   let events: LocalTelemetryEvent[] = []
   let feedbacks: LocalFeedbackEvent[] = []
   let quizzes: LocalQuizEvent[] = []
+  let funnelEvents: LocalFunnelEvent[] = []
   try {
     events = JSON.parse(localStorage.getItem(LOCAL_TELEMETRY_KEY) || '[]')
     feedbacks = JSON.parse(localStorage.getItem(LOCAL_FEEDBACK_KEY) || '[]')
     quizzes = JSON.parse(localStorage.getItem(LOCAL_QUIZ_KEY) || '[]')
+    funnelEvents = JSON.parse(localStorage.getItem(LOCAL_FUNNEL_KEY) || '[]')
   } catch {
     events = []
     feedbacks = []
     quizzes = []
+    funnelEvents = []
+  }
+
+  const buildLocalFunnel = (): FunnelStats => {
+    const allSessions = new Set<string>()
+    const mobileSessions = new Set<string>()
+    const byEvent = new Map<string, Set<string>>()
+    const bySource = new Map<string, Set<string>>()
+    let pageViews = 0
+    for (const ev of funnelEvents) {
+      allSessions.add(ev.sessionId)
+      if (ev.device === 'mobile') mobileSessions.add(ev.sessionId)
+      if (ev.eventName === 'page_view') pageViews++
+      if (!byEvent.has(ev.eventName)) byEvent.set(ev.eventName, new Set())
+      byEvent.get(ev.eventName)!.add(ev.sessionId)
+      if (!bySource.has(ev.source)) bySource.set(ev.source, new Set())
+      bySource.get(ev.source)!.add(ev.sessionId)
+    }
+    const shareSet = new Set<string>([
+      ...(byEvent.get('share_copy') ?? []),
+      ...(byEvent.get('share_png') ?? []),
+    ])
+    return {
+      uniqueVisitors: allSessions.size,
+      pageViews,
+      quizStarts: byEvent.get('quiz_start')?.size ?? 0,
+      quizCompletes: byEvent.get('quiz_complete')?.size ?? 0,
+      shareClicks: shareSet.size,
+      deepRoiClicks: byEvent.get('deep_roi_click')?.size ?? 0,
+      rankingViews: byEvent.get('ranking_view')?.size ?? 0,
+      reportViews: byEvent.get('report_view')?.size ?? 0,
+      mobilePct: allSessions.size > 0 ? Math.round((mobileSessions.size / allSessions.size) * 100) : 0,
+      sources: Array.from(bySource.entries())
+        .map(([source, set]) => ({ source, sessions: set.size }))
+        .sort((a, b) => b.sessions - a.sessions)
+        .slice(0, 6),
+    }
   }
 
   const verdictCounts: Record<VerdictCode, number> = {
@@ -441,6 +563,7 @@ export async function fetchTelemetryStats(): Promise<TelemetryStats> {
       .map(([industry, count]) => ({ industry, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 5),
+    funnel: buildLocalFunnel(),
     recentUpdatedAt: new Date().toISOString(),
   }
 }
