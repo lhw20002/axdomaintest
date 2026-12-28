@@ -27,10 +27,17 @@ git push -u origin main
    - **Build output directory:** `dist`
 4. **Save and Deploy** 클릭 → 약 1분 뒤 `https://ax-gate.pages.dev` (또는 자동 부여 도메인) 실서비스 오픈!
 
-### (선택 · 추천) 실시간 운영 관제판용 D1 DB 연결
-배포 후 **Cloudflare Dashboard → Storage & Databases → D1**에서 `ax-gate-db` 생성 후 `schema.sql` 쿼리를 콘솔에 붙여 실행하고,  
-**Pages 프로젝트 → Settings → Bindings → Add → D1 Database**에서 변수명 **`DB`**로 연결하면 전 세계 방문자의 익명 진단 통계가 실시간 집계됩니다.
-- *(선택)* **Settings → Environment Variables**에 `GEMINI_API_KEY` 또는 `OPENAI_API_KEY`를 추가하면 `3분 정밀 ROI` 화면의 **AI 심층 병목 자문** 버튼도 즉시 활성화됩니다.
+### (선택 · 추천) 실시간 운영 관제판 · 전국 55만 기업 DB · 공공 API 연결
+1. **D1 DB 생성 및 스키마 적용:** Cloudflare Dashboard → **Storage & Databases → D1**에서 `ax-gate-db` 생성 후 `schema.sql` 실행
+2. **전국 55만 사업장 D1 일괄 적재 (이미 `scripts/out_nps_sql/chunk_*.sql` 56개 생성 완료):**
+```powershell
+Get-ChildItem .\scripts\out_nps_sql\chunk_*.sql | ForEach-Object {
+  npx wrangler d1 execute ax-gate-db --remote --file="$($_.FullName)"
+}
+```
+3. **바인딩 & 환경변수 설정:** **Pages 프로젝트 → Settings → Bindings**에서 D1 변수명 **`DB`** 연결, **Environment Variables**에:
+   - `DATA_GO_KR_API_KEY` : 공공데이터포털 금융위 기업기본정보 API 키 (1~2인/신설 법인 실시간 폴백용, Encoding/Decoding 자동 호환)
+   - *(선택)* `GEMINI_API_KEY` 또는 `OPENAI_API_KEY` : 3분 정밀 ROI 화면의 **AI 심층 병목 자문** 활성화
 
 ---
 

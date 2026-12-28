@@ -1,16 +1,44 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { defineConfig, Plugin } from 'vite'
+import { defineConfig, loadEnv, Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 type NpsTuple = [string, string, string, string, string, number, string, string]
 
+function encodeServiceKey(rawKey: string): string {
+  const k = rawKey.trim()
+  return k.includes('%') ? k : encodeURIComponent(k)
+}
+
+function shortenAddr(addr: string): string {
+  if (!addr) return '대한민국'
+  const parts = addr.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '대한민국'
+  const sido = parts[0]
+    .replace('특별시', '')
+    .replace('광역시', '')
+    .replace('특별자치시', '')
+    .replace('특별자치도', '')
+    .replace('경기도', '경기')
+    .replace('강원도', '강원')
+    .replace('충청북도', '충북')
+    .replace('충청남도', '충남')
+    .replace('전라북도', '전북')
+    .replace('전라남도', '전남')
+    .replace('경상북도', '경북')
+    .replace('경상남도', '경남')
+    .replace('제주도', '제주')
+  return parts[1] ? `${sido} ${parts[1]}` : sido
+}
+
 /**
- * 로컬 개발 환경에서 국민연금 50만+ 사업장 인덱스(scripts/nps_local_index.json)를
- * /api/company-search 로 5ms 만에 서빙하는 Vite 미들웨어
+ * 로컬 개발 환경에서
+ * 1순위: 국민연금 55만 사업장 인덱스 (scripts/nps_local_index.json)
+ * 2순위: 공공데이터포털 금융위 기업기본정보 API (.env.local의 DATA_GO_KR_API_KEY)
+ * 를 /api/company-search 로 통합 서빙하는 Vite 미들웨어
  */
-function localNpsCompanySearchPlugin(): Plugin {
+function localHybridCompanySearchPlugin(dataGoKrKey: string): Plugin {
   let cached: NpsTuple[] | null = null
 
   function loadIndex(): NpsTuple[] {
@@ -30,9 +58,9 @@ function localNpsCompanySearchPlugin(): Plugin {
   }
 
   return {
-    name: 'local-nps-company-search',
+    name: 'local-hybrid-company-search',
     configureServer(server) {
-      server.middlewares.use('/api/company-search', (req, res, next) => {
+      server.middlewares.use('/api/company-search', async (req, res, next) => {
         if (req.method !== 'GET') return next()
         const url = new URL(req.url || '/', 'http://localhost')
         const rawQ = (url.searchParams.get('q') || '').trim()
@@ -43,7 +71,7 @@ function localNpsCompanySearchPlugin(): Plugin {
 
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         if (norm.length < 2) {
-          res.end(JSON.stringify({ source: 'local_nps', items: [] }))
+          res.end(JSON.stringify({ sources: [], items: [] }))
           return
         }
 
@@ -65,7 +93,8 @@ function localNpsCompanySearchPlugin(): Plugin {
           if (exact.length + prefix.length >= 20) break
         }
 
-        const merged = [...exact, ...prefix, ...contains].slice(0, 15).map((r, idx) => ({
+        const sources: string[] = []
+        const items = [...exact, ...prefix, ...contains].slice(0, 12).map((r, idx) => ({
           id: `nps_loc_${idx}_${r[1]}`,
           name: r[0],
           location: r[2],
@@ -74,17 +103,64 @@ function localNpsCompanySearchPlugin(): Plugin {
           sizeId: r[6],
           tierOverride: r[7],
         }))
+        if (items.length > 0) sources.push('local_nps')
 
-        res.end(JSON.stringify({ source: 'local_nps', totalIndexed: list.length, items: merged }))
+        // 2순위: 결과가 5건 미만이고 DATA_GO_KR_API_KEY가 있으면 금융위 API 추가 조회
+        if (dataGoKrKey && items.length < 5) {
+          try {
+            const apiUrl =
+              `https://apis.data.go.kr/1160100/service/GetCorpBasicInfoService_V2/getCorpOutline_V2` +
+              `?serviceKey=${encodeServiceKey(dataGoKrKey)}&pageNo=1&numOfRows=10&resultType=json&corpNm=${encodeURIComponent(rawQ)}`
+            const apiRes = await fetch(apiUrl)
+            if (apiRes.ok) {
+              const json = (await apiRes.json()) as {
+                response?: { body?: { items?: { item?: Record<string, string>[] | Record<string, string> } } }
+              }
+              const raw = json.response?.body?.items?.item
+              const rawItems = Array.isArray(raw) ? raw : raw ? [raw] : []
+              if (rawItems.length > 0) {
+                sources.push('data_go_kr')
+                const seen = new Set(items.map((it) => `${it.name.replace(/\s+/g, '')}|${it.location}`))
+                for (let i = 0; i < rawItems.length; i++) {
+                  const it = rawItems[i]
+                  const emp = Number(it.enpEmpeCnt || 0)
+                  const name = it.corpNm || rawQ
+                  const location = shortenAddr(it.enpBsadr || '')
+                  const key = `${name.replace(/\s+/g, '')}|${location}`
+                  if (seen.has(key)) continue
+                  seen.add(key)
+                  items.push({
+                    id: `gov_${it.crno || i}`,
+                    name,
+                    location,
+                    mainBusiness: emp > 0 ? `${it.enpMainBizNm || '법인사업자'} · 약 ${emp.toLocaleString('ko-KR')}명` : it.enpMainBizNm || '법인사업자',
+                    industry: '기타 비IT 중견·중소',
+                    sizeId: emp >= 1000 ? 'over_1000' : emp >= 300 ? '500_to_1000' : emp >= 100 ? 'under_300' : emp > 10 ? 'under_100' : 'under_10',
+                    tierOverride: emp >= 1000 ? 'enterprise' : emp >= 300 ? 'mid' : 'sme',
+                  })
+                }
+              }
+            }
+          } catch {
+            // ignore
+          }
+        }
+
+        res.end(JSON.stringify({ sources, totalIndexed: list.length, items: items.slice(0, 15) }))
       })
     },
   }
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), localNpsCompanySearchPlugin()],
-  build: {
-    outDir: 'dist',
-    sourcemap: false,
-  },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const dataGoKrKey = env.DATA_GO_KR_API_KEY || process.env.DATA_GO_KR_API_KEY || ''
+
+  return {
+    plugins: [react(), tailwindcss(), localHybridCompanySearchPlugin(dataGoKrKey)],
+    build: {
+      outDir: 'dist',
+      sourcemap: false,
+    },
+  }
 })
