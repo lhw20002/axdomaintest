@@ -1,0 +1,49 @@
+-- AX Gate Cloudflare D1 Schema
+-- 익명 진단 로그 (개인정보/회사명 미수집 원칙)
+CREATE TABLE IF NOT EXISTS assessments (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  industry TEXT NOT NULL,
+  department TEXT NOT NULL,
+  task_category TEXT NOT NULL,
+  verdict TEXT NOT NULL,          -- GO | CONDITIONAL | NON_AI | NO_GO
+  total_score INTEGER NOT NULL,
+  annual_hours REAL NOT NULL,
+  net_savings_krw INTEGER NOT NULL,
+  payback_months REAL,
+  has_pii INTEGER NOT NULL DEFAULT 0,
+  has_regulation INTEGER NOT NULL DEFAULT 0,
+  ai_fit_score INTEGER NOT NULL,
+  readiness_score INTEGER NOT NULL,
+  risk_score INTEGER NOT NULL,
+  adoption_score INTEGER NOT NULL,
+  source TEXT DEFAULT 'direct'    -- direct | linkedin | preset
+);
+
+-- 사용자 피드백 (진단 결과에 대한 현업 동의 여부 및 개선 의견)
+CREATE TABLE IF NOT EXISTS feedback (
+  id TEXT PRIMARY KEY,
+  assessment_id TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  agreed INTEGER NOT NULL,        -- 1: 판정 동의, 0: 이견 있음
+  useful_score INTEGER NOT NULL,  -- 1~5
+  comment TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_assessments_verdict ON assessments(verdict);
+CREATE INDEX IF NOT EXISTS idx_assessments_industry ON assessments(industry);
+CREATE INDEX IF NOT EXISTS idx_assessments_created ON assessments(created_at);
+
+-- 우리 회사 AX 가능성 진단기 익명 집계 (회사명/개인정보 미수집)
+CREATE TABLE IF NOT EXISTS quick_quiz_runs (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  company_size TEXT NOT NULL DEFAULT 'under_100', -- under_10 | under_100 | under_300 | 500_to_1000 | over_1000
+  archetype_id TEXT NOT NULL,                     -- STONE_AGE | TALK_ONLY_ZERO_HIRE | SILO_TEAM_LEAD | SOLO_SHADOW_AI | ALMOST_READY | AX_READY
+  score INTEGER NOT NULL,
+  grade TEXT NOT NULL,
+  source TEXT DEFAULT 'direct'
+);
+
+CREATE INDEX IF NOT EXISTS idx_quiz_archetype ON quick_quiz_runs(archetype_id);
+CREATE INDEX IF NOT EXISTS idx_quiz_size ON quick_quiz_runs(company_size);
