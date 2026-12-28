@@ -93,7 +93,7 @@ function downloadShareCardPng(res: QuickQuizResult, hideCompanyName: boolean) {
 
   // 상단 뱃지
   ctx.fillStyle = archetype.theme.cardHexAccent
-  ctx.font = '800 28px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = '400 32px "Jua", "NanumSquareRound", sans-serif'
   ctx.fillText(
     showName ? `✨ ${company!.name} AX 가능성 테스트 결과` : '✨ AX 가능성 진단기 테스트 결과',
     88,
@@ -102,7 +102,7 @@ function downloadShareCardPng(res: QuickQuizResult, hideCompanyName: boolean) {
 
   if (showName) {
     ctx.fillStyle = 'rgba(255,255,255,0.78)'
-    ctx.font = '600 22px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.font = '700 22px "NanumSquareRound", "Gowun Dodum", sans-serif'
     ctx.fillText(`${company!.location} · ${company!.mainBusiness}`, 88, 154)
   }
 
@@ -110,30 +110,30 @@ function downloadShareCardPng(res: QuickQuizResult, hideCompanyName: boolean) {
   ctx.fillStyle = 'rgba(255,255,255,0.16)'
   ctx.fillRect(735, 86, 255, 148)
   ctx.fillStyle = archetype.theme.cardHexAccent
-  ctx.font = '700 22px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = '700 22px "NanumSquareRound", sans-serif'
   ctx.fillText(`${COMPANY_TIER_META[res.tier].label}`, 765, 126)
   ctx.fillStyle = '#ffffff'
-  ctx.font = '900 58px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = '400 62px "Jua", sans-serif'
   ctx.fillText(`${score}% ${grade}`, 762, 202)
 
   // 메인 캐릭터 이모지 & 유형명
-  ctx.font = '800 104px "Segoe UI Emoji", Pretendard, sans-serif'
+  ctx.font = '800 104px "Segoe UI Emoji", sans-serif'
   ctx.fillText(archetype.emoji, 88, 290)
 
   ctx.fillStyle = '#ffffff'
-  ctx.font = '900 58px Pretendard, "Malgun Gothic", sans-serif'
-  wrapCanvasText(ctx, archetype.title, 88, 376, 860, 68)
+  ctx.font = '400 64px "Jua", sans-serif'
+  wrapCanvasText(ctx, archetype.title, 88, 376, 860, 72)
 
   ctx.fillStyle = archetype.theme.cardHexAccent
-  ctx.font = '700 26px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = '700 26px "NanumSquareRound", sans-serif'
   wrapCanvasText(ctx, archetype.subtitle, 88, 452, 900, 38)
 
   // 뼈폭격 말풍선
   ctx.fillStyle = 'rgba(255,255,255,0.12)'
   ctx.fillRect(88, 514, 904, 136)
   ctx.fillStyle = '#ffffff'
-  ctx.font = '800 31px Pretendard, "Malgun Gothic", sans-serif'
-  wrapCanvasText(ctx, `"${archetype.roastOneLiner}"`, 122, 572, 836, 44)
+  ctx.font = '400 34px "Jua", "NanumSquareRound", sans-serif'
+  wrapCanvasText(ctx, `"${archetype.roastOneLiner}"`, 122, 572, 836, 46)
 
   // 4축 캔디 바
   const bars = [
@@ -364,10 +364,10 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
 
           {/* 메인 타이틀 */}
           <div className="mt-6 text-center">
-            <h1 className="text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
+            <h1 className="font-quiz-display text-4xl text-slate-900 sm:text-[44px]">
               AX 가능성 진단기
             </h1>
-            <p className="mt-2 text-sm font-bold text-slate-600">
+            <p className="mt-2 text-[15px] font-bold text-slate-700">
               지금 AI 도입하면 <span className="text-emerald-600">대박</span>일까,{' '}
               <span className="text-rose-600">쪽박</span>일까?
             </p>
@@ -520,7 +520,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
           <button
             type="button"
             onClick={startAnonymous}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-orange-400 px-6 py-4 text-base font-black text-slate-900 shadow-[0_5px_0_0_#0f172a] transition hover:bg-orange-300 active:translate-y-1 active:shadow-none"
+            className="font-quiz-display mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-orange-400 px-6 py-4 text-xl text-slate-900 shadow-[0_5px_0_0_#0f172a] transition hover:bg-orange-300 active:translate-y-1 active:shadow-none"
           >
             익명으로 바로 테스트 시작하기 👉
           </button>
@@ -607,7 +607,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-slate-900 bg-amber-100 text-3xl shadow-[0_4px_0_0_#0f172a]">
               {qEmoji}
             </div>
-            <h2 className="mt-4 text-xl font-black leading-snug text-slate-900 sm:text-[22px]">
+            <h2 className="font-quiz-display mt-4 text-2xl leading-snug text-slate-900 sm:text-[26px]">
               {isSizeStep ? '회사 규모가 어느 정도인가요?' : currentQ?.question}
             </h2>
           </div>
@@ -677,7 +677,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
           <div className="animate-float flex h-24 w-24 items-center justify-center rounded-3xl border-2 border-slate-900 bg-amber-300 text-5xl shadow-[0_6px_0_0_#0f172a]">
             🩺
           </div>
-          <h2 className="mt-6 text-xl font-black text-slate-900">
+          <h2 className="font-quiz-display mt-6 text-2xl text-slate-900">
             AX 가능성 정밀 판독 중…
           </h2>
           <p className="mt-2 rounded-full bg-slate-100 px-4 py-1.5 text-sm font-bold text-slate-700">
@@ -721,7 +721,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             {archetype.emoji}
           </div>
 
-          <h2 className="mt-5 text-3xl font-black tracking-tight text-slate-900">
+          <h2 className="font-quiz-display mt-5 text-4xl text-slate-900">
             {archetype.title}
           </h2>
           <p className={`mt-1.5 text-sm font-bold ${archetype.theme.accentText}`}>
@@ -731,13 +731,13 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
           {/* AX 가능성 % + 등급 도장 */}
           <div className="mx-auto mt-5 inline-flex items-center gap-4 rounded-2xl border-2 border-slate-900 bg-white px-6 py-3 shadow-[0_4px_0_0_#0f172a]">
             <div>
-              <div className="text-[10px] font-bold text-slate-500">AX 가능성</div>
-              <div className="text-2xl font-black text-slate-900">{score}%</div>
+              <div className="text-[11px] font-bold text-slate-500">AX 가능성</div>
+              <div className="font-quiz-display text-3xl text-slate-900">{score}%</div>
             </div>
             <div className="h-8 w-0.5 bg-slate-200" />
             <div>
-              <div className="text-[10px] font-bold text-slate-500">최종 등급</div>
-              <div className={`text-2xl font-black ${archetype.theme.accentText}`}>{grade}등급</div>
+              <div className="text-[11px] font-bold text-slate-500">최종 등급</div>
+              <div className={`font-quiz-display text-3xl ${archetype.theme.accentText}`}>{grade}등급</div>
             </div>
           </div>
         </div>
@@ -749,7 +749,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
               💥 한 줄 팩트폭격
             </div>
-            <p className="mt-1.5 text-[15px] font-extrabold leading-relaxed">
+            <p className="font-quiz-display mt-1.5 text-lg leading-relaxed">
               "{archetype.roastOneLiner}"
             </p>
           </div>

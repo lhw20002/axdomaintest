@@ -162,7 +162,9 @@ export function App() {
             <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-slate-900 bg-amber-300 text-slate-900">
               <ShieldCheck className="h-4 w-4" />
             </div>
-            <span className="text-sm font-black tracking-tight text-slate-900">AX 가능성 진단기</span>
+            <span className={`${isQuizMode ? 'font-quiz-display text-lg' : 'text-sm font-black tracking-tight'} text-slate-900`}>
+              AX 가능성 진단기
+            </span>
           </button>
 
           {isQuizMode ? (
