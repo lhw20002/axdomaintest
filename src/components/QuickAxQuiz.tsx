@@ -207,15 +207,62 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
   const [hideCompanyOnShare, setHideCompanyOnShare] = useState(false)
   const [loadingMsgIdx, setLoadingMsgIdx] = useState(0)
 
-  // 회사명 검색 (선택)
+  // 회사명 검색 (선택: 로컬 2,800+ 즉시 + 백엔드 55만 D1/공공 API 실시간 병합)
   const [query, setQuery] = useState('')
+  const [remoteMatches, setRemoteMatches] = useState<CompanyEntry[]>([])
+  const [remoteSearching, setRemoteSearching] = useState(false)
   const [customDraftOpen, setCustomDraftOpen] = useState(false)
   const [customLocation, setCustomLocation] = useState<string>('서울 강남구')
   const [customIndustry, setCustomIndustry] = useState<IndustryType>('기타 비IT 중견·중소')
   const [customSize, setCustomSize] = useState<CompanySizeId>('under_100')
   const [customTier, setCustomTier] = useState<CompanyTierId>('sme')
 
-  const matches = useMemo(() => searchCompanies(query), [query])
+  const localMatches = useMemo(() => searchCompanies(query), [query])
+
+  useEffect(() => {
+    const q = query.trim()
+    if (q.length < 2) {
+      setRemoteMatches([])
+      setRemoteSearching(false)
+      return
+    }
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      setRemoteSearching(true)
+      try {
+        const res = await fetch(`/api/company-search?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        })
+        if (res.ok) {
+          const data = (await res.json()) as { items?: CompanyEntry[] }
+          if (Array.isArray(data.items)) {
+            setRemoteMatches(data.items)
+          }
+        }
+      } catch {
+        // 로컬 모드 또는 취소됨
+      } finally {
+        setRemoteSearching(false)
+      }
+    }, 220)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query])
+
+  const matches = useMemo(() => {
+    const seen = new Set<string>()
+    const merged: CompanyEntry[] = []
+    for (const item of [...localMatches, ...remoteMatches]) {
+      const key = `${item.name.replace(/\s+/g, '')}|${item.location}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      merged.push(item)
+    }
+    return merged.slice(0, 15)
+  }, [localMatches, remoteMatches])
   const activeTier: CompanyTierId =
     selectedTier ?? (isHighRevEnterprise ? 'enterprise' : getTierForSize(companySize ?? 'under_100'))
   const tierQuestions = TIER_QUESTIONS[activeTier]
@@ -408,6 +455,11 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
             {/* 자동완성 리스트 */}
             {query.trim().length > 0 && !customDraftOpen && (
               <div className="mt-2 overflow-hidden rounded-2xl border-2 border-slate-900 bg-white shadow-lg">
+                {remoteSearching && (
+                  <div className="border-b border-slate-100 bg-amber-50/50 px-3.5 py-1.5 text-[11px] font-bold text-slate-500">
+                    전국 법인·사업장 DB 추가 조회 중…
+                  </div>
+                )}
                 {matches.length > 0 && (
                   <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto">
                     {matches.map((c) => (

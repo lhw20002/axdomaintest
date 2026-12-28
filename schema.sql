@@ -54,3 +54,19 @@ CREATE INDEX IF NOT EXISTS idx_quiz_archetype ON quick_quiz_runs(archetype_id);
 CREATE INDEX IF NOT EXISTS idx_quiz_size ON quick_quiz_runs(company_size);
 CREATE INDEX IF NOT EXISTS idx_quiz_tier ON quick_quiz_runs(tier);
 CREATE INDEX IF NOT EXISTS idx_quiz_hash ON quick_quiz_runs(company_hash);
+
+-- 전국 사업장 검색 테이블 (국민연금 55만 개 사업장 CSV 적재용 — 무료 D1 5GB 내 약 55MB)
+CREATE TABLE IF NOT EXISTS companies (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  name_norm TEXT NOT NULL,           -- 공백·(주) 제거 검색용 소문자
+  location TEXT NOT NULL,            -- 시/도 + 시/군/구
+  main_business TEXT NOT NULL,       -- 업종명
+  industry TEXT NOT NULL,            -- 7대 업종 매핑
+  employee_count INTEGER DEFAULT 0,  -- 국민연금 가입자 수
+  size_id TEXT NOT NULL,             -- under_10 | under_100 | under_300 | 500_to_1000 | over_1000
+  tier TEXT NOT NULL                 -- sme | mid | enterprise
+);
+
+CREATE INDEX IF NOT EXISTS idx_companies_norm ON companies(name_norm);
+CREATE INDEX IF NOT EXISTS idx_companies_emp ON companies(employee_count DESC);
