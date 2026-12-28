@@ -56,59 +56,58 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
   }
 
   return (
-    <div className="space-y-6">
-      {/* 0. 실전 프리셋 선택 바 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-orange-600">
-              <Sparkles className="h-3.5 w-3.5" />
-              실전 예시로 10초 체험하기
-            </span>
-            <h2 className="mt-0.5 text-base font-bold text-slate-900">
-              현업에서 자주 들어오는 AX 요청 4가지 (함정 과제 포함)
-            </h2>
-          </div>
-          <p className="text-xs text-slate-500">클릭하면 입력값이 채워지며, 자유롭게 수정할 수 있습니다.</p>
-        </div>
+    <div className="space-y-6 animate-pop">
+      {/* 상단 팝 스타일 헤더 */}
+      <section className="pop-card bg-amber-100 p-6 sm:p-7">
+        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-slate-900 bg-amber-300 px-3 py-1 text-xs font-black text-slate-900">
+          <Sparkles className="h-3.5 w-3.5" />
+          Step 2 · 실무 과제 정밀 ROI · 1장 품의서 계산기
+        </span>
+        <h1 className="font-quiz-display mt-3 text-3xl text-slate-900 sm:text-4xl">
+          이 업무, <span className="text-orange-600">할 과제</span>일까 <span className="text-indigo-700">거절할 과제</span>일까? 🧮
+        </h1>
+        <p className="mt-1.5 text-xs font-bold text-slate-700 sm:text-sm">
+          사람 검수(HITL)·교육비까지 뺀 진짜 ROI, NON-AI 반려 판정, 2주 파일럿 중단 기준, 1장 품의서를 바로 뽑아 드립니다.
+        </p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* 실전 프리셋 4종 */}
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {SCENARIO_PRESETS.map((preset) => {
             const active = selectedPresetId === preset.id
             const badgeStyle =
               preset.id === 'excel-trap'
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                ? 'bg-indigo-200 text-slate-900'
                 : preset.id === 'cs-auto-risk'
-                  ? 'bg-amber-50 text-amber-700 border-amber-200'
-                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  ? 'bg-amber-300 text-slate-900'
+                  : 'bg-emerald-300 text-slate-900'
             return (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset.id)}
-                className={`group flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${
+                className={`pop-btn flex flex-col justify-between rounded-2xl p-3.5 text-left ${
                   active
-                    ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                    : 'border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-400 hover:bg-white'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-white text-slate-900 hover:bg-amber-50'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-bold ${
-                        active ? 'border-white/25 bg-white/15 text-white' : badgeStyle
+                      className={`inline-block rounded-full border border-slate-900 px-2 py-0.5 text-[10px] font-black ${
+                        active ? 'bg-orange-400 text-slate-900' : badgeStyle
                       }`}
                     >
                       {preset.badge}
                     </span>
-                    <span className={`text-[11px] ${active ? 'text-slate-300' : 'text-slate-500'}`}>
+                    <span className={`text-[11px] font-bold ${active ? 'text-slate-300' : 'text-slate-500'}`}>
                       {preset.input.industry.split('·')[0]}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm font-bold leading-snug">{preset.title}</p>
+                  <p className="mt-2 text-sm font-black leading-snug">{preset.title}</p>
                 </div>
                 <p
-                  className={`mt-2 line-clamp-2 text-xs leading-relaxed ${
+                  className={`mt-2 line-clamp-2 text-[11px] leading-relaxed ${
                     active ? 'text-slate-300' : 'text-slate-500'
                   }`}
                 >
@@ -124,14 +123,14 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           {/* 섹션 1: 업무 정의 & As-Is 규모 */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+          <section className="pop-card p-6">
+            <div className="flex items-center gap-2.5 border-b-2 border-dashed border-slate-200 pb-4">
+              <span className="font-quiz-display flex h-8 w-8 items-center justify-center rounded-xl border-2 border-slate-900 bg-amber-300 text-base text-slate-900">
                 1
               </span>
               <div>
-                <h3 className="text-base font-bold text-slate-900">업무 정의 및 현재(As-Is) 투입 규모</h3>
-                <p className="text-xs text-slate-500">회사명이나 개인정보는 입력하지 않아도 됩니다.</p>
+                <h3 className="font-quiz-display text-xl text-slate-900">업무 정의 및 현재(As-Is) 투입 규모</h3>
+                <p className="text-xs font-bold text-slate-500">회사명·개인정보 없이 대략적인 숫자만 넣으셔도 됩니다.</p>
               </div>
             </div>
 
@@ -266,14 +265,14 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
           </section>
 
           {/* 섹션 2: Anti-Hype (AI 적합성) & 데이터 준비도 */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+          <section className="pop-card p-6">
+            <div className="flex items-center gap-2.5 border-b-2 border-dashed border-slate-200 pb-4">
+              <span className="font-quiz-display flex h-8 w-8 items-center justify-center rounded-xl border-2 border-slate-900 bg-amber-300 text-base text-slate-900">
                 2
               </span>
               <div>
-                <h3 className="text-base font-bold text-slate-900">AI 적합성(Anti-Hype) 및 데이터 준비도</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="font-quiz-display text-xl text-slate-900">AI 적합성(Anti-Hype) · 데이터 준비도</h3>
+                <p className="text-xs font-bold text-slate-500">
                   진짜 AX PMO는 "AI가 꼭 필요한가?"부터 의심합니다.
                 </p>
               </div>
@@ -400,14 +399,14 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
           </section>
 
           {/* 섹션 3: 거버넌스·리스크 & 현업 수용성 */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+          <section className="pop-card p-6">
+            <div className="flex items-center gap-2.5 border-b-2 border-dashed border-slate-200 pb-4">
+              <span className="font-quiz-display flex h-8 w-8 items-center justify-center rounded-xl border-2 border-slate-900 bg-amber-300 text-base text-slate-900">
                 3
               </span>
               <div>
-                <h3 className="text-base font-bold text-slate-900">거버넌스 · 리스크 통제 및 현업 수용성</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="font-quiz-display text-xl text-slate-900">거버넌스 · 리스크 통제 및 현업 수용성</h3>
+                <p className="text-xs font-bold text-slate-500">
                   도구보다 사람과 책임 경계가 성패를 가릅니다.
                 </p>
               </div>
@@ -561,22 +560,22 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
         {/* 우측 고정 요약 & 비용 가정 패널 */}
         <aside className="lg:col-span-4">
           <div className="sticky top-20 space-y-4">
-            <div className="rounded-2xl border border-slate-900 bg-slate-900 p-5 text-white shadow-md">
-              <div className="flex items-center gap-2 text-xs font-semibold text-orange-400">
+            <div className="pop-card bg-slate-900 p-5 text-white">
+              <div className="flex items-center gap-2 text-xs font-black text-amber-300">
                 <Calculator className="h-4 w-4" />
                 실시간 As-Is 비용 누수 계산
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-white/10 p-3">
-                  <div className="text-[11px] text-slate-300">연간 투입 시간</div>
-                  <div className="mt-1 text-xl font-extrabold">
+                <div className="rounded-2xl border border-white/20 bg-white/10 p-3">
+                  <div className="text-[11px] font-bold text-slate-300">연간 투입 시간</div>
+                  <div className="font-quiz-display mt-1 text-2xl">
                     {Math.round(annualHours).toLocaleString('ko-KR')}
-                    <span className="ml-0.5 text-xs font-normal text-slate-300">시간</span>
+                    <span className="ml-0.5 text-xs text-slate-300">시간</span>
                   </div>
                 </div>
-                <div className="rounded-xl bg-white/10 p-3">
-                  <div className="text-[11px] text-slate-300">연간 인건비 환산</div>
-                  <div className="mt-1 text-xl font-extrabold text-orange-300">
+                <div className="rounded-2xl border border-white/20 bg-white/10 p-3">
+                  <div className="text-[11px] font-bold text-slate-300">연간 인건비 환산</div>
+                  <div className="font-quiz-display mt-1 text-2xl text-amber-300">
                     {formatKrw(annualLaborCost)}
                   </div>
                 </div>
@@ -598,7 +597,7 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
                       step={100}
                       value={Math.round(input.buildCostKrw / 10000)}
                       onChange={(e) => update('buildCostKrw', Math.max(0, Number(e.target.value) || 0) * 10000)}
-                      className="mt-1 w-full rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-sm font-bold text-white focus:border-orange-400 focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-white/25 bg-white/10 px-2.5 py-1.5 text-sm font-bold text-white focus:border-amber-300 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -609,7 +608,7 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
                       step={10}
                       value={Math.round(input.monthlyOpsCostKrw / 10000)}
                       onChange={(e) => update('monthlyOpsCostKrw', Math.max(0, Number(e.target.value) || 0) * 10000)}
-                      className="mt-1 w-full rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-sm font-bold text-white focus:border-orange-400 focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-white/25 bg-white/10 px-2.5 py-1.5 text-sm font-bold text-white focus:border-amber-300 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -619,15 +618,15 @@ export const DiagnosisWizard: React.FC<Props> = ({ input, onChange, onSubmit }) 
                 type="button"
                 onClick={() => onSubmit(selectedPresetId ? 'preset' : 'direct')}
                 disabled={!input.taskName.trim()}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="font-quiz-display mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-slate-900 bg-orange-400 px-4 py-3.5 text-lg text-slate-900 shadow-[0_4px_0_0_#ea580c] transition hover:bg-orange-300 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
               >
-                AX PMO 타당성 · ROI 판정 받기
+                AX PMO 판정 · 품의서 뽑기 👉
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
 
             {/* 사전 경보 배지 */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs text-slate-600">
+            <div className="pop-card-sm p-4 text-xs font-bold text-slate-700">
               <div className="font-bold text-slate-900">AX Gate 판정 원칙 (Zero-Hype)</div>
               <ul className="mt-2.5 space-y-2">
                 <li className="flex items-start gap-2">

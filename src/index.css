@@ -17,11 +17,15 @@
 }
 
 @layer base {
-  html {
-    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  html, body {
+    font-family: "NanumSquareRound", "Gowun Dodum", "Pretendard Variable", -apple-system, BlinkMacSystemFont, sans-serif;
     scroll-behavior: smooth;
     word-break: keep-all;
     overflow-wrap: break-word;
+    background-color: #fffbf5;
+    background-image: radial-gradient(#fed7aa 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+    color: #0f172a;
   }
 
   h1, h2, h3, button {
@@ -38,13 +42,37 @@
   background-color: #fffbf5;
   background-image: radial-gradient(#fed7aa 1.2px, transparent 1.2px);
   background-size: 22px 22px;
-  font-family: "NanumSquareRound", "Gowun Dodum", "Pretendard Variable", sans-serif;
 }
 
 .font-quiz-display {
   font-family: "Jua", "NanumSquareRound", sans-serif;
   letter-spacing: 0.01em;
   font-weight: 400 !important;
+}
+
+.pop-card {
+  border-radius: 1.75rem;
+  border: 2px solid #0f172a;
+  background-color: #ffffff;
+  box-shadow: 0 7px 0 0 #0f172a;
+}
+
+.pop-card-sm {
+  border-radius: 1.25rem;
+  border: 2px solid #0f172a;
+  background-color: #ffffff;
+  box-shadow: 0 4px 0 0 #0f172a;
+}
+
+.pop-btn {
+  border: 2px solid #0f172a;
+  box-shadow: 0 4px 0 0 #0f172a;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
+}
+
+.pop-btn:active {
+  transform: translateY(3px);
+  box-shadow: none;
 }
 
 @keyframes floatSlow {
@@ -65,14 +93,16 @@
   animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* 경영진 1-Page 품의서 A4 인쇄 최적화 */
+/* 경영진 1-Page 품의서 A4 인쇄 시에만 정식 보고서 스타일로 전환 */
 @media print {
   @page {
     size: A4 portrait;
     margin: 12mm;
   }
-  body {
+  html, body {
+    font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif !important;
     background: #ffffff !important;
+    background-image: none !important;
     color: #0f172a !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;

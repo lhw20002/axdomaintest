@@ -123,37 +123,37 @@ export const ResultView: React.FC<Props> = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-pop">
       {/* 상단 액션 바 */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBackToEdit}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="pop-btn inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2 text-xs font-black text-slate-900 hover:bg-amber-50"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          입력 조건 수정하기
+          입력 조건 수정
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onSaveToPortfolio(result)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`pop-btn inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-black ${
               isSavedInPortfolio
-                ? 'border border-emerald-300 bg-emerald-50 text-emerald-800'
+                ? 'bg-emerald-300 text-slate-900'
                 : 'bg-slate-900 text-white hover:bg-slate-800'
             }`}
           >
             {isSavedInPortfolio ? (
               <>
                 <Check className="h-3.5 w-3.5" />
-                포트폴리오에 저장됨
+                포트폴리오 저장됨
               </>
             ) : (
               <>
                 <BookmarkPlus className="h-3.5 w-3.5" />
-                AX 포트폴리오에 등록
+                AX 포트폴리오 등록
               </>
             )}
           </button>
@@ -161,16 +161,16 @@ export const ResultView: React.FC<Props> = ({
           <button
             type="button"
             onClick={handleCopyMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+            className="pop-btn inline-flex items-center gap-1.5 rounded-2xl bg-amber-300 px-4 py-2 text-xs font-black text-slate-900 hover:bg-amber-200"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? '품의서 복사 완료' : '품의서 Markdown 복사'}
+            {copied ? <Check className="h-3.5 w-3.5 text-emerald-700" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? '품의서 복사 완료!' : '품의서 Markdown 복사'}
           </button>
 
           <button
             type="button"
             onClick={handlePrintMemo}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-orange-600"
+            className="pop-btn inline-flex items-center gap-1.5 rounded-2xl bg-orange-400 px-4 py-2 text-xs font-black text-slate-900 hover:bg-orange-300"
           >
             <Printer className="h-3.5 w-3.5" />
             1-Page 품의서 PDF/인쇄
@@ -179,41 +179,41 @@ export const ResultView: React.FC<Props> = ({
       </div>
 
       {/* 핵심 판정 배너 */}
-      <section className={`no-print rounded-2xl border-2 p-6 ${theme.bg} ${theme.border}`}>
+      <section className={`no-print pop-card p-6 ${theme.bg}`}>
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-full px-3 py-1 text-xs font-extrabold tracking-wide ${theme.badge}`}>
+              <span className={`rounded-full border border-slate-900 px-3 py-0.5 text-xs font-black tracking-wide ${theme.badge}`}>
                 {result.verdict}
               </span>
-              <span className="text-xs font-semibold text-slate-600">
+              <span className="text-xs font-bold text-slate-600">
                 {input.industry} · {input.department}
               </span>
             </div>
             <div className="flex items-start gap-2.5">
               <div className="mt-0.5 shrink-0">{theme.icon}</div>
               <div>
-                <h2 className={`text-xl font-extrabold tracking-tight sm:text-2xl ${theme.text}`}>
+                <h2 className={`font-quiz-display text-2xl sm:text-3xl ${theme.text}`}>
                   {result.verdictTitle}
                 </h2>
-                <p className="mt-1 text-sm text-slate-700">{result.verdictSubtitle}</p>
+                <p className="mt-1 text-sm font-bold text-slate-700">{result.verdictSubtitle}</p>
               </div>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-4 rounded-xl bg-white/85 px-5 py-3.5 shadow-xs">
+          <div className="flex shrink-0 items-center gap-4 rounded-2xl border-2 border-slate-900 bg-white px-5 py-3.5 shadow-[0_4px_0_0_#0f172a]">
             <div className="text-right">
-              <div className="text-[11px] font-semibold text-slate-500">PMO 종합 점수</div>
-              <div className="text-3xl font-black text-slate-900">
+              <div className="text-[11px] font-bold text-slate-500">PMO 종합 점수</div>
+              <div className="font-quiz-display text-3xl text-slate-900">
                 {result.totalScore}
-                <span className="text-sm font-semibold text-slate-400"> / 100</span>
+                <span className="text-sm text-slate-400"> / 100</span>
               </div>
             </div>
-            <div className="h-10 w-px bg-slate-200" />
+            <div className="h-10 w-0.5 bg-slate-200" />
             <div className="text-right">
-              <div className="text-[11px] font-semibold text-slate-500">12개월 순효과</div>
+              <div className="text-[11px] font-bold text-slate-500">12개월 순효과</div>
               <div
-                className={`text-lg font-extrabold ${
+                className={`font-quiz-display text-2xl ${
                   roi.netFirstYearBenefitKrw > 0 ? 'text-emerald-700' : 'text-rose-700'
                 }`}
               >
@@ -257,7 +257,7 @@ export const ResultView: React.FC<Props> = ({
                 ? 'bg-amber-50 text-amber-700'
                 : 'bg-rose-50 text-rose-700'
           return (
-            <div key={axis.key} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div key={axis.key} className="pop-card-sm p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-800">{axis.label}</span>
                 <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-extrabold ${badge}`}>
@@ -274,21 +274,21 @@ export const ResultView: React.FC<Props> = ({
       </section>
 
       {/* 상세 탭 네비게이션 */}
-      <div className="no-print flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+      <div className="no-print flex flex-wrap gap-2">
         {([
-          { id: 'roi_gov', label: 'ROI 민감도 시뮬레이터 · 거버넌스' },
-          { id: 'pilot_kill', label: '2주 파일럿 · 3층 KPI · 중단(Kill) 기준' },
-          { id: 'cases', label: `2026 검증 사례 매칭 (${result.matchedCases.length})` },
-          { id: 'memo', label: '1-Page 경영진 품의서 (인쇄/PDF)' },
+          { id: 'roi_gov', label: '📊 ROI 시뮬레이터 · 거버넌스' },
+          { id: 'pilot_kill', label: '🚦 2주 파일럿 · Kill 기준' },
+          { id: 'cases', label: `📚 2026 검증 사례 (${result.matchedCases.length})` },
+          { id: 'memo', label: '📄 1-Page 경영진 품의서' },
         ] as const).map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`pop-btn rounded-2xl px-4 py-2 text-xs font-black ${
               activeTab === tab.id
-                ? 'bg-slate-900 text-white'
-                : 'bg-white text-slate-600 hover:bg-slate-100'
+                ? 'bg-slate-900 text-amber-300'
+                : 'bg-white text-slate-700 hover:bg-amber-50'
             }`}
           >
             {tab.label}
@@ -300,7 +300,7 @@ export const ResultView: React.FC<Props> = ({
       {activeTab === 'roi_gov' && (
         <div className="no-print grid gap-6 lg:grid-cols-12">
           {/* 좌측: 실시간 숨은 비용 ROI 시뮬레이터 */}
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7">
+          <div className="pop-card space-y-4 p-6 lg:col-span-7">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sliders className="h-4 w-4 text-orange-600" />
@@ -463,8 +463,8 @@ export const ResultView: React.FC<Props> = ({
 
           {/* 우측: 거버넌스 & 선택형 AI 심층 자문 */}
           <div className="space-y-5 lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <h3 className="text-base font-bold text-slate-900">필수 거버넌스 · 통제선 체크리스트</h3>
+            <div className="pop-card p-6">
+              <h3 className="font-quiz-display text-xl text-slate-900">필수 거버넌스 · 통제선 체크리스트</h3>
               <p className="mt-1 text-xs text-slate-500">
                 도구 도입 전 반드시 문서로 합의해야 할 보안·승인·품질 기준입니다.
               </p>
@@ -750,7 +750,7 @@ export const ResultView: React.FC<Props> = ({
       )}
 
       {/* 실서비스 품질 검증 피드백 바 */}
-      <section className="no-print rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="no-print pop-card-sm p-5">
         {feedbackSent ? (
           <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
             <CheckCircle2 className="h-4 w-4" />

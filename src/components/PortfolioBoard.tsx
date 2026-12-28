@@ -96,42 +96,42 @@ export const PortfolioBoard: React.FC<Props> = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-pop">
       {/* 포트폴리오 요약 KPI 스트립 */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500">관리 중인 AX 과제</div>
-          <div className="mt-1 text-2xl font-black text-slate-900">
+        <div className="pop-card-sm p-5">
+          <div className="text-xs font-bold text-slate-500">관리 중인 AX 과제</div>
+          <div className="font-quiz-display mt-1 text-3xl text-slate-900">
             {items.length}
-            <span className="ml-1 text-sm font-semibold text-slate-400">건</span>
+            <span className="ml-1 text-base text-slate-400">건</span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">
+          <div className="mt-1 text-[11px] font-bold text-slate-500">
             GO {items.filter((i) => i.result.verdict === 'GO').length} · 조건부{' '}
             {items.filter((i) => i.result.verdict === 'CONDITIONAL').length} · 반려/비AI{' '}
             {items.filter((i) => i.result.verdict === 'NON_AI' || i.result.verdict === 'NO_GO').length}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500">대상 업무 총 연간 투입시간</div>
-          <div className="mt-1 text-2xl font-black text-slate-900">
+        <div className="pop-card-sm p-5">
+          <div className="text-xs font-bold text-slate-500">대상 업무 총 연간 투입시간</div>
+          <div className="font-quiz-display mt-1 text-3xl text-slate-900">
             {Math.round(totalAnnualHours).toLocaleString('ko-KR')}
-            <span className="ml-1 text-sm font-semibold text-slate-400">시간</span>
+            <span className="ml-1 text-base text-slate-400">시간</span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">전사 기준선(Baseline) 합산</div>
+          <div className="mt-1 text-[11px] font-bold text-slate-500">전사 기준선(Baseline) 합산</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="text-xs font-semibold text-slate-500">추진 과제 12개월 기대 순효과</div>
-          <div className="mt-1 text-2xl font-black text-emerald-700">{formatKrw(activeGoSavings)}</div>
-          <div className="mt-1 text-[11px] text-slate-500">검수·교육·운영비 차감 후 순이익</div>
+        <div className="pop-card-sm bg-emerald-50 p-5">
+          <div className="text-xs font-bold text-emerald-800">추진 과제 12개월 기대 순효과</div>
+          <div className="font-quiz-display mt-1 text-3xl text-emerald-800">{formatKrw(activeGoSavings)}</div>
+          <div className="mt-1 text-[11px] font-bold text-emerald-700">검수·교육·운영비 차감 후 순이익</div>
         </div>
 
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 shadow-xs">
-          <div className="text-xs font-bold text-indigo-800">PMO 반려·중단으로 아낀 예산 (Cost Avoidance)</div>
-          <div className="mt-1 text-2xl font-black text-indigo-950">{formatKrw(avoidedCost)}</div>
-          <div className="mt-1 text-[11px] text-indigo-700">
-            AI 과잉 투자를 막은 것도 PMO의 핵심 재무 성과
+        <div className="pop-card-sm bg-indigo-50 p-5">
+          <div className="text-xs font-bold text-indigo-800">PMO 반려·중단으로 아낀 예산</div>
+          <div className="font-quiz-display mt-1 text-3xl text-indigo-950">{formatKrw(avoidedCost)}</div>
+          <div className="mt-1 text-[11px] font-bold text-indigo-700">
+            AI 과잉 투자를 막은 핵심 재무 성과
           </div>
         </div>
       </section>
@@ -139,16 +139,16 @@ export const PortfolioBoard: React.FC<Props> = ({
       {/* 액션 헤더 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-slate-700" />
-          <h2 className="text-base font-extrabold text-slate-900">
-            AX 과제 포트폴리오 OS (우선순위 2×2 매트릭스 & 파일럿 유지/중단 판정)
+          <Layers className="h-5 w-5 text-orange-600" />
+          <h2 className="font-quiz-display text-2xl text-slate-900">
+            AX 과제 포트폴리오 OS (우선순위 2×2 & 파일럿 유지/중단 판정)
           </h2>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="pop-btn inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2 text-xs font-black text-slate-900 hover:bg-amber-50"
           >
             <Download className="h-3.5 w-3.5" />
             CSV 내보내기
@@ -156,7 +156,7 @@ export const PortfolioBoard: React.FC<Props> = ({
           <button
             type="button"
             onClick={onNewDiagnosis}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+            className="pop-btn inline-flex items-center gap-1.5 rounded-2xl bg-orange-400 px-4 py-2 text-xs font-black text-slate-900 hover:bg-orange-300"
           >
             <Plus className="h-3.5 w-3.5" />
             새 과제 진단 추가
@@ -167,7 +167,7 @@ export const PortfolioBoard: React.FC<Props> = ({
       {/* 2x2 매트릭스 + 우측 파일럿 Gate 판정 패널 */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* 좌측: 2x2 Impact vs Feasibility 매트릭스 */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-6">
+        <section className="pop-card p-6 lg:col-span-6">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-extrabold text-slate-900">Impact × Feasibility 우선순위 매트릭스</h3>
@@ -282,7 +282,7 @@ export const PortfolioBoard: React.FC<Props> = ({
         </section>
 
         {/* 우측: 선택 과제의 파일럿 실측 KPI & SCALE / ITERATE / KILL 자동 판정기 */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-6">
+        <section className="pop-card p-6 lg:col-span-6">
           {selected ? (
             <PilotGatePanel
               item={selected}
