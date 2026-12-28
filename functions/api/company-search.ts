@@ -5,6 +5,9 @@ interface D1Prepared {
 }
 
 interface Env {
+  ASSETS?: {
+    fetch: (input: RequestInfo | URL) => Promise<Response>
+  }
   DB?: {
     prepare: (query: string) => D1Prepared
   }
@@ -24,7 +27,8 @@ interface SearchCompanyItem {
 
 function normalizeQuery(raw: string): string {
   return raw
-    .replace(/^(주식회사|\(주\)|㈜)\s*/i, '')
+    .replace(/^(주식회사|\(주\)|㈜|\(유\)|\(합\)|\(재\)|\(사\))\s*/i, '')
+    .replace(/\s*(\(주\)|㈜|주식회사|\(유\))$/i, '')
     .replace(/\s+/g, '')
     .toLowerCase()
     .trim()
@@ -91,8 +95,67 @@ export const onRequestGet = async (context: { request: Request; env: Env }) => {
     merged.push(item)
   }
 
-  // 1순위: Cloudflare D1 55만 국민연금 사업장 DB
-  if (context.env.DB && norm.length >= 2) {
+  // 1순위: Cloudflare Pages Edge 정적 샤드 (전국 55만 국민연금 가입 사업장, D1 쿼터 무소모)
+  if (context.env.ASSETS && norm.length >= 2) {
+    try {
+      const bucketIdx = norm.charCodeAt(0) % 128
+      const shardUrl = new URL(`/nps/b${String(bucketIdx).padStart(3, '0')}.json`, context.request.url)
+      const shardRes = await context.env.ASSETS.fetch(shardUrl)
+      if (shardRes.ok) {
+        const rows = (await shardRes.json()) as [string, string, string, number][]
+        const exact: [string, string, string, number][] = []
+        const starts: [string, string, string, number][] = []
+        const contains: [string, string, string, number][] = []
+
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i]
+          const rNorm = normalizeQuery(r[0])
+          if (rNorm === norm) {
+            exact.push(r)
+          } else if (rNorm.startsWith(norm)) {
+            starts.push(r)
+            if (starts.length >= 24 && exact.length >= 5) break
+          } else if (rNorm.includes(norm) && contains.length < 12) {
+            contains.push(r)
+          }
+        }
+
+        const hits = [...exact, ...starts, ...contains].slice(0, 15)
+        if (hits.length > 0) {
+          sources.push('edge_nps_550k')
+          for (let i = 0; i < hits.length; i++) {
+            const [name, location, mainBiz, emp] = hits[i]
+            const sizeId =
+              emp >= 1000
+                ? 'over_1000'
+                : emp >= 300
+                  ? '500_to_1000'
+                  : emp >= 100
+                    ? 'under_300'
+                    : emp > 10
+                      ? 'under_100'
+                      : 'under_10'
+            const tier = emp >= 1000 ? 'enterprise' : emp >= 300 ? 'mid' : 'sme'
+            pushUnique({
+              id: `nps_${bucketIdx}_${i}_${name}`,
+              name,
+              location,
+              mainBusiness: emp > 0 ? `${mainBiz} · 약 ${emp.toLocaleString('ko-KR')}명` : mainBiz,
+              industry: mapIndustry(`${mainBiz} ${name}`),
+              sizeId,
+              tierOverride: tier,
+              employeeCount: emp,
+            })
+          }
+        }
+      }
+    } catch {
+      // 정적 샤드 미존재 시 D1/공공API로 폴백
+    }
+  }
+
+  // 2순위: Cloudflare D1 companies 테이블 (선택 적재 시)
+  if (context.env.DB && norm.length >= 2 && merged.length < 5) {
     try {
       const prefix = `${norm}%`
       const contains = `%${norm}%`
