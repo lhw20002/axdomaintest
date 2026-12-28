@@ -679,33 +679,12 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
                   title="기업 구분·규모 변경하기"
                   className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
                 >
-                  {tierMeta.label} · {pickedSize.label} ✎
+                  {tierMeta.label} ✎
                 </button>
               )}
               <span>{progressPct}%</span>
             </div>
           </div>
-          {!isSizeStep && (
-            <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-              <span className="font-bold text-slate-700">{tierMeta.label} 트랙</span>
-              <div className="flex items-center gap-1">
-                {(['sme', 'mid', 'enterprise'] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => handleSwitchTier(t)}
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-bold transition ${
-                      activeTier === t
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-500 hover:text-slate-900'
-                    }`}
-                  >
-                    {t === 'sme' ? '중소' : t === 'mid' ? '중견' : '대기업'}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
             <div
               className="h-full rounded-full bg-slate-900 transition-all duration-300"
@@ -838,9 +817,7 @@ export const QuickAxQuiz: React.FC<Props> = ({ onComplete, onGoDeepRoi, onGoRank
               <span className="text-5xl sm:text-6xl">{archetype.emoji}</span>
               <div>
                 <div className="text-xs font-bold text-slate-500">
-                  {showCompanyName
-                    ? `${company!.name} · ${COMPANY_TIER_META[quizResult.tier].label} 트랙 진단 유형`
-                    : `${COMPANY_TIER_META[quizResult.tier].label} 트랙 AX 가능성 진단 유형`}
+                  {showCompanyName ? `${company!.name} AX 가능성 진단 결과` : 'AX 가능성 진단 결과'}
                 </div>
                 <h2 className="text-2xl font-black tracking-tight text-slate-900 sm:text-4xl">
                   {archetype.title}
