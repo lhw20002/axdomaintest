@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   Activity,
+  BookOpen,
   Compass,
   Flame,
   Layers,
@@ -19,12 +20,13 @@ import {
 } from './lib/storage'
 import { QuickAxQuiz } from './components/QuickAxQuiz'
 import { RankingBoard } from './components/RankingBoard'
+import { AxReportView } from './components/AxReportView'
 import { DiagnosisWizard } from './components/DiagnosisWizard'
 import { ResultView } from './components/ResultView'
 import { PortfolioBoard } from './components/PortfolioBoard'
 import { PmoOpsDashboard } from './components/PmoOpsDashboard'
 
-type MainTab = 'quick' | 'ranking' | 'diagnose' | 'portfolio' | 'ops'
+type MainTab = 'quick' | 'ranking' | 'report' | 'diagnose' | 'portfolio' | 'ops'
 
 export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('quick')
@@ -163,18 +165,26 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setMainTab('ranking')}
-                className="inline-flex items-center gap-1 rounded-full border-2 border-slate-900 bg-white px-3.5 py-1.5 text-xs font-black text-slate-900 shadow-[0_3px_0_0_#0f172a] transition hover:bg-amber-50 active:translate-y-0.5 active:shadow-none"
+                className="inline-flex items-center gap-1 rounded-full border-2 border-slate-900 bg-white px-3 py-1.5 text-xs font-black text-slate-900 shadow-[0_3px_0_0_#0f172a] transition hover:bg-amber-50 active:translate-y-0.5 active:shadow-none"
               >
                 <Trophy className="h-3.5 w-3.5 text-orange-500" />
                 랭킹
               </button>
               <button
                 type="button"
+                onClick={() => setMainTab('report')}
+                className="inline-flex items-center gap-1 rounded-full border-2 border-slate-900 bg-white px-3 py-1.5 text-xs font-black text-slate-900 shadow-[0_3px_0_0_#0f172a] transition hover:bg-amber-50 active:translate-y-0.5 active:shadow-none"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-indigo-600" />
+                리포트
+              </button>
+              <button
+                type="button"
                 onClick={() => setMainTab('diagnose')}
-                className="inline-flex items-center gap-1 rounded-full border-2 border-slate-900 bg-amber-100 px-3.5 py-1.5 text-xs font-black text-slate-900 shadow-[0_3px_0_0_#0f172a] transition hover:bg-amber-200 active:translate-y-0.5 active:shadow-none"
+                className="inline-flex items-center gap-1 rounded-full border-2 border-slate-900 bg-amber-100 px-3 py-1.5 text-xs font-black text-slate-900 shadow-[0_3px_0_0_#0f172a] transition hover:bg-amber-200 active:translate-y-0.5 active:shadow-none"
               >
                 <Compass className="h-3.5 w-3.5 text-slate-800" />
-                PMO 도구
+                PMO
               </button>
             </div>
           ) : (
@@ -182,6 +192,7 @@ export function App() {
               {([
                 { id: 'quick', label: 'AX 테스트', icon: <Flame className="h-3.5 w-3.5 text-orange-500" /> },
                 { id: 'ranking', label: 'AX 랭킹', icon: <Trophy className="h-3.5 w-3.5 text-amber-600" /> },
+                { id: 'report', label: '2026 리포트', icon: <BookOpen className="h-3.5 w-3.5 text-indigo-600" /> },
                 { id: 'diagnose', label: '3분 ROI·품의서', icon: <Compass className="h-3.5 w-3.5 text-sky-600" /> },
                 { id: 'portfolio', label: `포트폴리오 (${portfolio.length})`, icon: <Layers className="h-3.5 w-3.5 text-emerald-600" /> },
                 { id: 'ops', label: '운영 관제판', icon: <Activity className="h-3.5 w-3.5 text-rose-500" /> },
@@ -223,6 +234,20 @@ export function App() {
             highlightCompanyHash={highlightCompanyHash}
             onStartDiagnosis={() => {
               setMainTab('quick')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+          />
+        )}
+
+        {mainTab === 'report' && (
+          <AxReportView
+            onStartQuiz={() => {
+              setMainTab('quick')
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+            onStartDeepRoi={() => {
+              setCurrentResult(null)
+              setMainTab('diagnose')
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
           />
